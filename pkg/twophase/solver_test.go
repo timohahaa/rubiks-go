@@ -3,6 +3,7 @@ package twophase
 import (
 	"context"
 	"testing"
+	"time"
 )
 
 func TestIdentityCubeIsValid(t *testing.T) {
@@ -12,25 +13,32 @@ func TestIdentityCubeIsValid(t *testing.T) {
 	}
 }
 
-func TestTwistRoundtrip(t *testing.T) {
-	c := IdentityCube()
-	for twist := uint16(0); twist < 100; twist++ {
-		c.SetTwist(twist)
-		got := c.Twist()
-		if got != twist {
-			t.Fatalf("SetTwist(%d) -> Twist() = %d", twist, got)
-		}
+func TestCoordinateRoundtrips(t *testing.T) {
+	tests := []struct {
+		name string
+		max  uint16
+		set  func(*CubieCube, uint16)
+		get  func(*CubieCube) uint16
+	}{
+		{"Twist", NumTwist, (*CubieCube).SetTwist, (*CubieCube).Twist},
+		{"Flip", NumFlip, (*CubieCube).SetFlip, (*CubieCube).Flip},
+		{"UDSlice", NumUDSlice, (*CubieCube).SetUDSlice, (*CubieCube).UDSlice},
+		{"CornerPerm", NumCornerP, (*CubieCube).SetCornerPerm, (*CubieCube).CornerPerm},
+		{"Edge4", NumEdge4, (*CubieCube).SetEdge4, (*CubieCube).Edge4},
+		{"Edge8", NumEdge8, (*CubieCube).SetEdge8, (*CubieCube).Edge8},
 	}
-}
-
-func TestFlipRoundtrip(t *testing.T) {
-	c := IdentityCube()
-	for flip := uint16(0); flip < 100; flip++ {
-		c.SetFlip(flip)
-		got := c.Flip()
-		if got != flip {
-			t.Fatalf("SetFlip(%d) -> Flip() = %d", flip, got)
-		}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := IdentityCube()
+			limit := min(tt.max, 200)
+			for i := uint16(0); i < limit; i++ {
+				tt.set(&c, i)
+				got := tt.get(&c)
+				if got != i {
+					t.Fatalf("Set(%d) -> Get() = %d", i, got)
+				}
+			}
+		})
 	}
 }
 
@@ -145,7 +153,6 @@ func TestSolutionString(t *testing.T) {
 func TestSolutionInverse(t *testing.T) {
 	sol := Solution{Moves: []Move{MoveR1, MoveU2, MoveF3}}
 	inv := sol.Inverse()
-	// Inverse of R U2 F' is F U2 R'
 	want := Solution{Moves: []Move{MoveF1, MoveU2, MoveR3}}
 	if inv.Len() != want.Len() {
 		t.Fatalf("inverse len = %d, want %d", inv.Len(), want.Len())
@@ -157,13 +164,79 @@ func TestSolutionInverse(t *testing.T) {
 	}
 }
 
-func TestNewSolverAndSolve(t *testing.T) {
-	s, err := NewSolver(WithMaxMoves(21))
+func TestNewCoordCubeIdentity(t *testing.T) {
+	id := IdentityCube()
+	coord := NewCoordCube(&id)
+	if coord.Twist != 0 || coord.Flip != 0 || coord.UDSlice != 0 ||
+		coord.CornerP != 0 || coord.Edge4 != 0 || coord.Edge8 != 0 {
+		t.Fatalf("identity coords should all be 0, got %+v", coord)
+	}
+}
+
+// applySolution applies a solution's moves to a CubieCube and returns the result.
+func applySolution(t *testing.T, cc CubieCube, sol Solution) CubieCube {
+	t.Helper()
+	for _, m := range sol.Moves {
+		cc = cc.Multiply(AllMoves[m])
+	}
+	return cc
+}
+
+// scrambleCube applies a sequence of moves to the identity cube.
+func scrambleCube(moves []Move) CubieCube {
+	cc := IdentityCube()
+	for _, m := range moves {
+		cc = cc.Multiply(AllMoves[m])
+	}
+	return cc
+}
+
+func TestSolveScrambles(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping integration tests in short mode")
+	}
+
+	solver, err := NewSolver(WithMaxMoves(25))
 	if err != nil {
 		t.Fatalf("NewSolver: %v", err)
 	}
-	// Solved cube should return empty solution or immediately
-	_, err = s.Solve(context.Background(), "UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB")
-	// Currently search is a stub returning ErrTimeout, just verify no panic
-	_ = err
+
+	tests := []struct {
+		name  string
+		moves []Move
+	}{
+		{"solved", nil},
+		{"U", []Move{MoveU1}},
+		{"R_U_F", []Move{MoveR1, MoveU1, MoveF1}},
+		{"R_U_Ri_Ui_Fi_D2_B_L", []Move{
+			MoveR1, MoveU1, MoveR3, MoveU3, MoveF3, MoveD2, MoveB1, MoveL1,
+		}},
+		{"19-move scramble", []Move{
+			MoveU2, MoveF2, MoveU2, MoveF3, MoveL2, MoveB2, MoveL2, MoveF2,
+			MoveU2, MoveR2, MoveL1, MoveF1, MoveL3, MoveB3, MoveU1, MoveB1,
+			MoveD1, MoveR2, MoveB3,
+		}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
+			defer cancel()
+
+			id := IdentityCube()
+			scrambled := scrambleCube(tt.moves)
+			fc := scrambled.ToFaceCube().String()
+
+			sol, err := solver.Solve(ctx, fc)
+			if err != nil {
+				t.Fatalf("Solve: %v", err)
+			}
+
+			result := applySolution(t, scrambled, sol)
+			if result != id {
+				t.Fatalf("solution %q does not solve the cube", sol)
+			}
+			t.Logf("solved in %d moves: %s", sol.Len(), sol)
+		})
+	}
 }

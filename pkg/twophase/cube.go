@@ -188,6 +188,29 @@ func edgeColor(e Edge, idx uint8) Face {
 	return Face(pos / 9)
 }
 
+// ToFaceCube converts a CubieCube back to a FaceCube (the inverse of ToCubieCube).
+func (cc CubieCube) ToFaceCube() FaceCube {
+	var fc FaceCube
+	for i := range 6 {
+		fc[i*9+4] = Face(i)
+	}
+	for i := range NumCorners {
+		j := cc.CP[i]
+		ori := cc.CO[i]
+		for k := range uint8(3) {
+			fc[cornerFacelets[i][(k+ori)%3]] = Face(cornerFacelets[j][k] / 9)
+		}
+	}
+	for i := range NumEdges {
+		j := cc.EP[i]
+		ori := cc.EO[i]
+		for k := range uint8(2) {
+			fc[edgeFacelets[i][(k+ori)%2]] = Face(edgeFacelets[j][k] / 9)
+		}
+	}
+	return fc
+}
+
 // Validate checks that the facelet cube has exactly 9 facelets of each color
 // and that center facelets are in correct positions.
 func (fc FaceCube) Validate() error {
