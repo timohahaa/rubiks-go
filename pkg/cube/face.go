@@ -1,4 +1,4 @@
-package twophase
+package cube
 
 import "fmt"
 
@@ -74,10 +74,10 @@ func (fc FaceCube) String() string {
 // Facelet positions for each corner cubie.
 // Each corner has 3 facelets; the first is the U/D facelet, then clockwise.
 var cornerFacelets = [NumCorners][3]uint8{
-	{8, 9, 20},  // URF: U9, R1, F3
-	{6, 18, 38}, // UFL: U7, F1, L9
-	{0, 36, 47}, // ULB: U1, L7, B3
-	{2, 45, 11}, // UBR: U3, B1, R3
+	{8, 9, 20},   // URF: U9, R1, F3
+	{6, 18, 38},  // UFL: U7, F1, L9
+	{0, 36, 47},  // ULB: U1, L7, B3
+	{2, 45, 11},  // UBR: U3, B1, R3
 	{29, 26, 15}, // DFR: D3, F9, R7
 	{27, 44, 24}, // DLF: D1, L3, F7
 	{33, 53, 42}, // DBL: D7, B9, L1
@@ -218,7 +218,6 @@ func (fc FaceCube) Validate() error {
 			return fmt.Errorf("face %s appears %d times, expected 9", Face(i), c)
 		}
 	}
-	// Centers must match their face
 	centers := [6]int{4, 13, 22, 31, 40, 49}
 	for i, pos := range centers {
 		if fc[pos] != Face(i) {

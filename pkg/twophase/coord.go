@@ -2,6 +2,8 @@
 // Rubik's cube
 package twophase
 
+import "github.com/timohahaa/rubiks-go/pkg/cube"
+
 // Coordinate bounds.
 const (
 	NumTwist   = 2187  // 3^7 corner orientations
@@ -12,69 +14,67 @@ const (
 	NumEdge8   = 40320 // 8! non-UD-slice edge permutation
 )
 
-// CoordCube holds the coordinate-level representation used by the IDA* search.
-type CoordCube struct {
-	// Phase 1 coordinates
-	Twist   uint16 // corner orientation: 0..2186
-	Flip    uint16 // edge orientation: 0..2047
-	UDSlice uint16 // position of FR,FL,BL,BR edges: 0..494
+// coordCube holds the coordinate-level representation used by the IDA* search.
+type coordCube struct {
+	twist   uint16 // corner orientation: 0..2186
+	flip    uint16 // edge orientation: 0..2047
+	udSlice uint16 // position of FR,FL,BL,BR edges: 0..494
 
-	// Phase 2 coordinates
-	CornerP uint16 // corner permutation: 0..40319
-	Edge4   uint16 // UD-slice edge permutation: 0..23
-	Edge8   uint16 // non-UD-slice edge permutation: 0..40319
+	cornerP uint16 // corner permutation: 0..40319
+	edge4   uint16 // UD-slice edge permutation: 0..23
+	edge8   uint16 // non-UD-slice edge permutation: 0..40319
 }
 
-// Twist returns the corner orientation coordinate (0..2186).
+// twist returns the corner orientation coordinate (0..2186).
 // Encodes CO[0..6] in base 3; CO[7] is determined by the constraint sum(CO)%3==0.
-func (c *CubieCube) Twist() uint16 {
-	var twist uint16
-	for i := range NumCorners - 1 {
-		twist = twist*3 + uint16(c.CO[i])
+func twist(c *cube.CubieCube) uint16 {
+	var t uint16
+	for i := range cube.NumCorners - 1 {
+		t = t*3 + uint16(c.CO[i])
 	}
-	return twist
+	return t
 }
 
-// SetTwist sets the corner orientations from the twist coordinate.
-func (c *CubieCube) SetTwist(twist uint16) {
+// setTwist sets the corner orientations from the twist coordinate.
+func setTwist(c *cube.CubieCube, tw uint16) {
 	var sum uint8
-	for i := NumCorners - 2; i >= 0; i-- {
-		c.CO[i] = uint8(twist % 3)
+	for i := cube.NumCorners - 2; i >= 0; i-- {
+		c.CO[i] = uint8(tw % 3)
 		sum += c.CO[i]
-		twist /= 3
+		tw /= 3
 	}
-	c.CO[NumCorners-1] = (3 - sum%3) % 3
+	c.CO[cube.NumCorners-1] = (3 - sum%3) % 3
 }
 
-// Flip returns the edge orientation coordinate (0..2047).
+// flip returns the edge orientation coordinate (0..2047).
 // Encodes EO[0..10] in base 2; EO[11] is determined by the constraint sum(EO)%2==0.
-func (c *CubieCube) Flip() uint16 {
-	var flip uint16
-	for i := range NumEdges - 1 {
-		flip = flip*2 + uint16(c.EO[i])
+func flip(c *cube.CubieCube) uint16 {
+	var f uint16
+	for i := range cube.NumEdges - 1 {
+		f = f*2 + uint16(c.EO[i])
 	}
-	return flip
+	return f
 }
 
-// SetFlip sets the edge orientations from the flip coordinate.
-func (c *CubieCube) SetFlip(flip uint16) {
+// setFlip sets the edge orientations from the flip coordinate.
+func setFlip(c *cube.CubieCube, fl uint16) {
 	var sum uint8
-	for i := NumEdges - 2; i >= 0; i-- {
-		c.EO[i] = uint8(flip & 1)
+	for i := cube.NumEdges - 2; i >= 0; i-- {
+		c.EO[i] = uint8(fl & 1)
 		sum += c.EO[i]
-		flip >>= 1
+		fl >>= 1
 	}
-	c.EO[NumEdges-1] = (2 - sum%2) % 2
+	c.EO[cube.NumEdges-1] = (2 - sum%2) % 2
 }
 
-// UDSlice returns the UDSlice coordinate (0..494).
+// udSlice returns the UDSlice coordinate (0..494).
 // Encodes which 4 of the 12 edge positions hold FR, FL, BL, BR (without ordering).
 // Value 0 means all four UD-slice edges are in their home positions (8..11).
-func (c *CubieCube) UDSlice() uint16 {
+func udSlice(c *cube.CubieCube) uint16 {
 	var coord uint16
 	seen := 0
-	for j := range NumEdges {
-		if c.EP[j] >= FR && c.EP[j] <= BR {
+	for j := range cube.NumEdges {
+		if c.EP[j] >= cube.FR && c.EP[j] <= cube.BR {
 			seen++
 		} else if seen > 0 {
 			coord += cnk(uint16(j), uint16(seen-1))
@@ -83,17 +83,16 @@ func (c *CubieCube) UDSlice() uint16 {
 	return coord
 }
 
-// SetUDSlice sets the edge permutation to place FR/FL/BL/BR at the positions
+// setUDSlice sets the edge permutation to place FR/FL/BL/BR at the positions
 // determined by the UDSlice coordinate. Other edges keep identity order.
-func (c *CubieCube) SetUDSlice(coord uint16) {
-	sliceEdges := [4]Edge{FR, FL, BL, BR}
-	otherEdges := [8]Edge{UR, UF, UL, UB, DR, DF, DL, DB}
+func setUDSlice(c *cube.CubieCube, coord uint16) {
+	sliceEdges := [4]cube.Edge{cube.FR, cube.FL, cube.BL, cube.BR}
+	otherEdges := [8]cube.Edge{cube.UR, cube.UF, cube.UL, cube.UB, cube.DR, cube.DF, cube.DL, cube.DB}
 
-	var occupied [NumEdges]bool
+	var occupied [cube.NumEdges]bool
 
-	// Place slice edges using combinatorial decoding
 	seen := 3
-	for j := NumEdges - 1; j >= 0; j-- {
+	for j := cube.NumEdges - 1; j >= 0; j-- {
 		v := cnk(uint16(j), uint16(seen))
 		if int(coord)-int(v) < 0 {
 			c.EP[j] = sliceEdges[seen]
@@ -104,9 +103,8 @@ func (c *CubieCube) SetUDSlice(coord uint16) {
 		}
 	}
 
-	// Fill remaining positions with non-slice edges
 	x := 0
-	for j := range NumEdges {
+	for j := range cube.NumEdges {
 		if !occupied[j] {
 			c.EP[j] = otherEdges[x]
 			x++
@@ -114,10 +112,10 @@ func (c *CubieCube) SetUDSlice(coord uint16) {
 	}
 }
 
-// CornerPerm returns the corner permutation coordinate (0..40319).
-func (c *CubieCube) CornerPerm() uint16 {
+// cornerPerm returns the corner permutation coordinate (0..40319).
+func cornerPerm(c *cube.CubieCube) uint16 {
 	var coord uint16
-	for i := NumCorners - 1; i > 0; i-- {
+	for i := cube.NumCorners - 1; i > 0; i-- {
 		var count uint16
 		for j := i - 1; j >= 0; j-- {
 			if c.CP[j] > c.CP[i] {
@@ -129,11 +127,11 @@ func (c *CubieCube) CornerPerm() uint16 {
 	return coord
 }
 
-// SetCornerPerm sets the corner permutation from the coordinate.
-func (c *CubieCube) SetCornerPerm(coord uint16) {
-	var corners [8]Corner
+// setCornerPerm sets the corner permutation from the coordinate.
+func setCornerPerm(c *cube.CubieCube, coord uint16) {
+	var corners [8]cube.Corner
 	for i := range 8 {
-		corners[i] = Corner(i)
+		corners[i] = cube.Corner(i)
 	}
 	n := 8
 	coeffs := [7]int{}
@@ -150,10 +148,10 @@ func (c *CubieCube) SetCornerPerm(coord uint16) {
 	c.CP[0] = corners[0]
 }
 
-// Edge4 returns the UD-slice edge permutation coordinate (0..23).
+// edge4 returns the UD-slice edge permutation coordinate (0..23).
 // Encodes the permutation of edges FR, FL, BL, BR within positions 8..11
 // using Lehmer code. Only meaningful when these edges are in the slice (phase 2).
-func (c *CubieCube) Edge4() uint16 {
+func edge4(c *cube.CubieCube) uint16 {
 	var coord uint16
 	for j := 3; j > 0; j-- {
 		var s uint16
@@ -167,16 +165,16 @@ func (c *CubieCube) Edge4() uint16 {
 	return coord
 }
 
-// SetEdge4 sets the UD-slice edge permutation from the coordinate.
-func (c *CubieCube) SetEdge4(coord uint16) {
-	edges := [4]Edge{FR, FL, BL, BR}
+// setEdge4 sets the UD-slice edge permutation from the coordinate.
+func setEdge4(c *cube.CubieCube, coord uint16) {
+	edges := [4]cube.Edge{cube.FR, cube.FL, cube.BL, cube.BR}
 	n := 4
 	coeffs := [3]int{}
 	for i := 1; i < 4; i++ {
 		coeffs[i-1] = int(coord) % (i + 1)
 		coord /= uint16(i + 1)
 	}
-	var perm [4]Edge
+	var perm [4]cube.Edge
 	for i := 2; i >= 0; i-- {
 		idx := i + 1 - coeffs[i]
 		perm[i+1] = edges[idx]
@@ -187,10 +185,10 @@ func (c *CubieCube) SetEdge4(coord uint16) {
 	copy(c.EP[8:], perm[:])
 }
 
-// Edge8 returns the non-UD-slice edge permutation coordinate (0..40319).
+// edge8 returns the non-UD-slice edge permutation coordinate (0..40319).
 // Encodes the permutation of edges UR..DB within positions 0..7
 // using Lehmer code. Only meaningful in phase 2.
-func (c *CubieCube) Edge8() uint16 {
+func edge8(c *cube.CubieCube) uint16 {
 	var coord uint16
 	for j := 7; j > 0; j-- {
 		var s uint16
@@ -204,16 +202,16 @@ func (c *CubieCube) Edge8() uint16 {
 	return coord
 }
 
-// SetEdge8 sets the non-UD-slice edge permutation from the coordinate.
-func (c *CubieCube) SetEdge8(coord uint16) {
-	edges := [8]Edge{UR, UF, UL, UB, DR, DF, DL, DB}
+// setEdge8 sets the non-UD-slice edge permutation from the coordinate.
+func setEdge8(c *cube.CubieCube, coord uint16) {
+	edges := [8]cube.Edge{cube.UR, cube.UF, cube.UL, cube.UB, cube.DR, cube.DF, cube.DL, cube.DB}
 	n := 8
 	coeffs := [7]int{}
 	for i := 1; i < 8; i++ {
 		coeffs[i-1] = int(coord) % (i + 1)
 		coord /= uint16(i + 1)
 	}
-	var perm [8]Edge
+	var perm [8]cube.Edge
 	for i := 6; i >= 0; i-- {
 		idx := i + 1 - coeffs[i]
 		perm[i+1] = edges[idx]
@@ -224,15 +222,15 @@ func (c *CubieCube) SetEdge8(coord uint16) {
 	copy(c.EP[:8], perm[:])
 }
 
-// NewCoordCube creates a CoordCube from a CubieCube by extracting all 6 coordinates.
-func NewCoordCube(cc *CubieCube) CoordCube {
-	return CoordCube{
-		Twist:   cc.Twist(),
-		Flip:    cc.Flip(),
-		UDSlice: cc.UDSlice(),
-		CornerP: cc.CornerPerm(),
-		Edge4:   cc.Edge4(),
-		Edge8:   cc.Edge8(),
+// newCoordCube creates a coordCube from a CubieCube by extracting all 6 coordinates.
+func newCoordCube(cc *cube.CubieCube) coordCube {
+	return coordCube{
+		twist:   twist(cc),
+		flip:    flip(cc),
+		udSlice: udSlice(cc),
+		cornerP: cornerPerm(cc),
+		edge4:   edge4(cc),
+		edge8:   edge8(cc),
 	}
 }
 

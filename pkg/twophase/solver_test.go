@@ -4,10 +4,12 @@ import (
 	"context"
 	"testing"
 	"time"
+
+	"github.com/timohahaa/rubiks-go/pkg/cube"
 )
 
 func TestIdentityCubeIsValid(t *testing.T) {
-	c := IdentityCube()
+	c := cube.IdentityCube()
 	if err := c.Verify(); err != nil {
 		t.Fatalf("identity cube should be valid: %v", err)
 	}
@@ -17,19 +19,19 @@ func TestCoordinateRoundtrips(t *testing.T) {
 	tests := []struct {
 		name string
 		max  uint16
-		set  func(*CubieCube, uint16)
-		get  func(*CubieCube) uint16
+		set  func(*cube.CubieCube, uint16)
+		get  func(*cube.CubieCube) uint16
 	}{
-		{"Twist", NumTwist, (*CubieCube).SetTwist, (*CubieCube).Twist},
-		{"Flip", NumFlip, (*CubieCube).SetFlip, (*CubieCube).Flip},
-		{"UDSlice", NumUDSlice, (*CubieCube).SetUDSlice, (*CubieCube).UDSlice},
-		{"CornerPerm", NumCornerP, (*CubieCube).SetCornerPerm, (*CubieCube).CornerPerm},
-		{"Edge4", NumEdge4, (*CubieCube).SetEdge4, (*CubieCube).Edge4},
-		{"Edge8", NumEdge8, (*CubieCube).SetEdge8, (*CubieCube).Edge8},
+		{"Twist", NumTwist, setTwist, twist},
+		{"Flip", NumFlip, setFlip, flip},
+		{"UDSlice", NumUDSlice, setUDSlice, udSlice},
+		{"CornerPerm", NumCornerP, setCornerPerm, cornerPerm},
+		{"Edge4", NumEdge4, setEdge4, edge4},
+		{"Edge8", NumEdge8, setEdge8, edge8},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			c := IdentityCube()
+			c := cube.IdentityCube()
 			limit := min(tt.max, 200)
 			for i := uint16(0); i < limit; i++ {
 				tt.set(&c, i)
@@ -38,7 +40,6 @@ func TestCoordinateRoundtrips(t *testing.T) {
 					t.Fatalf("Set(%d) -> Get() = %d", i, got)
 				}
 			}
-			// Always check the last valid index
 			last := tt.max - 1
 			tt.set(&c, last)
 			got := tt.get(&c)
@@ -50,7 +51,7 @@ func TestCoordinateRoundtrips(t *testing.T) {
 }
 
 func TestMultiplyIdentity(t *testing.T) {
-	id := IdentityCube()
+	id := cube.IdentityCube()
 	result := id.Multiply(id)
 	if result != id {
 		t.Fatal("identity * identity should be identity")
@@ -58,13 +59,13 @@ func TestMultiplyIdentity(t *testing.T) {
 }
 
 func TestInverse(t *testing.T) {
-	c := IdentityCube()
-	c = c.Multiply(AllMoves[MoveR1])
-	c = c.Multiply(AllMoves[MoveU1])
+	c := cube.IdentityCube()
+	c = c.Multiply(cube.AllMoves[cube.MoveR1])
+	c = c.Multiply(cube.AllMoves[cube.MoveU1])
 
 	inv := c.Inverse()
 	result := c.Multiply(inv)
-	id := IdentityCube()
+	id := cube.IdentityCube()
 	if result != id {
 		t.Fatal("c * c^-1 should be identity")
 	}
@@ -72,7 +73,7 @@ func TestInverse(t *testing.T) {
 
 func TestParseFaceCube(t *testing.T) {
 	solved := "UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB"
-	fc, err := ParseFaceCube(solved)
+	fc, err := cube.ParseFaceCube(solved)
 	if err != nil {
 		t.Fatalf("parsing solved cube: %v", err)
 	}
@@ -86,7 +87,7 @@ func TestParseFaceCube(t *testing.T) {
 
 func TestToCubieCubeSolved(t *testing.T) {
 	solved := "UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB"
-	fc, err := ParseFaceCube(solved)
+	fc, err := cube.ParseFaceCube(solved)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,7 +95,7 @@ func TestToCubieCubeSolved(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ToCubieCube: %v", err)
 	}
-	id := IdentityCube()
+	id := cube.IdentityCube()
 	if cc != id {
 		t.Fatal("solved facelet string should produce identity CubieCube")
 	}
@@ -102,14 +103,14 @@ func TestToCubieCubeSolved(t *testing.T) {
 
 func TestMoveInverse(t *testing.T) {
 	tests := []struct {
-		move Move
-		want Move
+		move cube.Move
+		want cube.Move
 	}{
-		{MoveU1, MoveU3},
-		{MoveU2, MoveU2},
-		{MoveU3, MoveU1},
-		{MoveR1, MoveR3},
-		{MoveF2, MoveF2},
+		{cube.MoveU1, cube.MoveU3},
+		{cube.MoveU2, cube.MoveU2},
+		{cube.MoveU3, cube.MoveU1},
+		{cube.MoveR1, cube.MoveR3},
+		{cube.MoveF2, cube.MoveF2},
 	}
 	for _, tt := range tests {
 		got := tt.move.Inverse()
@@ -120,28 +121,28 @@ func TestMoveInverse(t *testing.T) {
 }
 
 func TestMoveFaceAndPower(t *testing.T) {
-	if MoveR2.Face() != 1 {
-		t.Errorf("MoveR2.Face() = %d, want 1", MoveR2.Face())
+	if cube.MoveR2.Face() != 1 {
+		t.Errorf("MoveR2.Face() = %d, want 1", cube.MoveR2.Face())
 	}
-	if MoveR2.Power() != 2 {
-		t.Errorf("MoveR2.Power() = %d, want 2", MoveR2.Power())
+	if cube.MoveR2.Power() != 2 {
+		t.Errorf("MoveR2.Power() = %d, want 2", cube.MoveR2.Power())
 	}
-	if !MoveU1.SameFace(MoveU3) {
+	if !cube.MoveU1.SameFace(cube.MoveU3) {
 		t.Error("U and U' should be same face")
 	}
-	if MoveU1.SameFace(MoveR1) {
+	if cube.MoveU1.SameFace(cube.MoveR1) {
 		t.Error("U and R should not be same face")
 	}
 }
 
 func TestMoveIsPhase2(t *testing.T) {
-	phase2 := []Move{MoveU1, MoveU2, MoveU3, MoveD1, MoveD2, MoveD3, MoveR2, MoveF2, MoveL2, MoveB2}
+	phase2 := []cube.Move{cube.MoveU1, cube.MoveU2, cube.MoveU3, cube.MoveD1, cube.MoveD2, cube.MoveD3, cube.MoveR2, cube.MoveF2, cube.MoveL2, cube.MoveB2}
 	for _, m := range phase2 {
 		if !m.IsPhase2() {
 			t.Errorf("%s should be phase 2", m)
 		}
 	}
-	notPhase2 := []Move{MoveR1, MoveR3, MoveF1, MoveF3, MoveL1, MoveL3, MoveB1, MoveB3}
+	notPhase2 := []cube.Move{cube.MoveR1, cube.MoveR3, cube.MoveF1, cube.MoveF3, cube.MoveL1, cube.MoveL3, cube.MoveB1, cube.MoveB3}
 	for _, m := range notPhase2 {
 		if m.IsPhase2() {
 			t.Errorf("%s should not be phase 2", m)
@@ -150,7 +151,7 @@ func TestMoveIsPhase2(t *testing.T) {
 }
 
 func TestSolutionString(t *testing.T) {
-	sol := Solution{Moves: []Move{MoveR1, MoveU2, MoveF3}}
+	sol := cube.Solution{Moves: []cube.Move{cube.MoveR1, cube.MoveU2, cube.MoveF3}}
 	want := "R U2 F'"
 	if got := sol.String(); got != want {
 		t.Errorf("Solution.String() = %q, want %q", got, want)
@@ -158,9 +159,9 @@ func TestSolutionString(t *testing.T) {
 }
 
 func TestSolutionInverse(t *testing.T) {
-	sol := Solution{Moves: []Move{MoveR1, MoveU2, MoveF3}}
+	sol := cube.Solution{Moves: []cube.Move{cube.MoveR1, cube.MoveU2, cube.MoveF3}}
 	inv := sol.Inverse()
-	want := Solution{Moves: []Move{MoveF1, MoveU2, MoveR3}}
+	want := cube.Solution{Moves: []cube.Move{cube.MoveF1, cube.MoveU2, cube.MoveR3}}
 	if inv.Len() != want.Len() {
 		t.Fatalf("inverse len = %d, want %d", inv.Len(), want.Len())
 	}
@@ -172,38 +173,37 @@ func TestSolutionInverse(t *testing.T) {
 }
 
 func TestNewCoordCubeIdentity(t *testing.T) {
-	id := IdentityCube()
-	coord := NewCoordCube(&id)
-	if coord.Twist != 0 || coord.Flip != 0 || coord.UDSlice != 0 ||
-		coord.CornerP != 0 || coord.Edge4 != 0 || coord.Edge8 != 0 {
+	id := cube.IdentityCube()
+	coord := newCoordCube(&id)
+	if coord.twist != 0 || coord.flip != 0 || coord.udSlice != 0 ||
+		coord.cornerP != 0 || coord.edge4 != 0 || coord.edge8 != 0 {
 		t.Fatalf("identity coords should all be 0, got %+v", coord)
 	}
 }
 
-
 // scrambleCube applies a sequence of moves to the identity cube.
-func scrambleCube(moves []Move) CubieCube {
-	cc := IdentityCube()
+func scrambleCube(moves []cube.Move) cube.CubieCube {
+	cc := cube.IdentityCube()
 	for _, m := range moves {
-		cc = cc.Multiply(AllMoves[m])
+		cc = cc.Multiply(cube.AllMoves[m])
 	}
 	return cc
 }
 
 var solverTestScrambles = []struct {
 	name  string
-	moves []Move
+	moves []cube.Move
 }{
 	{"solved", nil},
-	{"U", []Move{MoveU1}},
-	{"R_U_F", []Move{MoveR1, MoveU1, MoveF1}},
-	{"R_U_Ri_Ui_Fi_D2_B_L", []Move{
-		MoveR1, MoveU1, MoveR3, MoveU3, MoveF3, MoveD2, MoveB1, MoveL1,
+	{"U", []cube.Move{cube.MoveU1}},
+	{"R_U_F", []cube.Move{cube.MoveR1, cube.MoveU1, cube.MoveF1}},
+	{"R_U_Ri_Ui_Fi_D2_B_L", []cube.Move{
+		cube.MoveR1, cube.MoveU1, cube.MoveR3, cube.MoveU3, cube.MoveF3, cube.MoveD2, cube.MoveB1, cube.MoveL1,
 	}},
-	{"19-move scramble", []Move{
-		MoveU2, MoveF2, MoveU2, MoveF3, MoveL2, MoveB2, MoveL2, MoveF2,
-		MoveU2, MoveR2, MoveL1, MoveF1, MoveL3, MoveB3, MoveU1, MoveB1,
-		MoveD1, MoveR2, MoveB3,
+	{"19-move scramble", []cube.Move{
+		cube.MoveU2, cube.MoveF2, cube.MoveU2, cube.MoveF3, cube.MoveL2, cube.MoveB2, cube.MoveL2, cube.MoveF2,
+		cube.MoveU2, cube.MoveR2, cube.MoveL1, cube.MoveF1, cube.MoveL3, cube.MoveB3, cube.MoveU1, cube.MoveB1,
+		cube.MoveD1, cube.MoveR2, cube.MoveB3,
 	}},
 }
 
@@ -219,7 +219,7 @@ func TestSolveScrambles(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 			defer cancel()
 
-			id := IdentityCube()
+			id := cube.IdentityCube()
 			scrambled := scrambleCube(tt.moves)
 			fc := scrambled.ToFaceCube().String()
 
@@ -252,7 +252,7 @@ func TestSolveBest(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 			defer cancel()
 
-			id := IdentityCube()
+			id := cube.IdentityCube()
 			scrambled := scrambleCube(tt.moves)
 			fc := scrambled.ToFaceCube().String()
 
@@ -287,10 +287,10 @@ func BenchmarkInitTables(b *testing.B) {
 
 func BenchmarkSolve(b *testing.B) {
 	solver := NewSolver(WithMaxMoves(25))
-	scrambled := scrambleCube([]Move{
-		MoveU2, MoveF2, MoveU2, MoveF3, MoveL2, MoveB2, MoveL2, MoveF2,
-		MoveU2, MoveR2, MoveL1, MoveF1, MoveL3, MoveB3, MoveU1, MoveB1,
-		MoveD1, MoveR2, MoveB3,
+	scrambled := scrambleCube([]cube.Move{
+		cube.MoveU2, cube.MoveF2, cube.MoveU2, cube.MoveF3, cube.MoveL2, cube.MoveB2, cube.MoveL2, cube.MoveF2,
+		cube.MoveU2, cube.MoveR2, cube.MoveL1, cube.MoveF1, cube.MoveL3, cube.MoveB3, cube.MoveU1, cube.MoveB1,
+		cube.MoveD1, cube.MoveR2, cube.MoveB3,
 	})
 	fc := scrambled.ToFaceCube().String()
 	ctx := context.Background()
@@ -312,7 +312,7 @@ func FuzzParseFaceCube(f *testing.F) {
 	f.Add("short")
 
 	f.Fuzz(func(t *testing.T, s string) {
-		fc, err := ParseFaceCube(s)
+		fc, err := cube.ParseFaceCube(s)
 		if err != nil {
 			return
 		}

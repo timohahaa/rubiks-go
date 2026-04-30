@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"sync"
+
+	"github.com/timohahaa/rubiks-go/pkg/cube"
 )
 
 var (
@@ -55,22 +57,22 @@ func NewSolver(opts ...Option) *Solver {
 }
 
 // Solve finds a solution for the cube described by a 54-character facelets string.
-func (s *Solver) Solve(ctx context.Context, facelets string) (Solution, error) {
+func (s *Solver) Solve(ctx context.Context, facelets string) (cube.Solution, error) {
 	cc, err := parseToCubie(facelets)
 	if err != nil {
-		return Solution{}, err
+		return cube.Solution{}, err
 	}
 	return s.solve(ctx, cc)
 }
 
 // SolveBest iteratively finds shorter solutions until the context expires.
-func (s *Solver) SolveBest(ctx context.Context, facelets string) (Solution, error) {
+func (s *Solver) SolveBest(ctx context.Context, facelets string) (cube.Solution, error) {
 	cc, err := parseToCubie(facelets)
 	if err != nil {
-		return Solution{}, err
+		return cube.Solution{}, err
 	}
 
-	var best Solution
+	var best cube.Solution
 	maxMoves := s.maxMoves
 
 	for maxMoves > 0 {
@@ -87,96 +89,96 @@ func (s *Solver) SolveBest(ctx context.Context, facelets string) (Solution, erro
 
 	if best.Len() == 0 {
 		if err := ctx.Err(); err != nil {
-			return Solution{}, fmt.Errorf("solve: %w", err)
+			return cube.Solution{}, fmt.Errorf("solve: %w", err)
 		}
-		return Solution{}, ErrNoSolution
+		return cube.Solution{}, ErrNoSolution
 	}
 	return best, nil
 }
 
-func parseToCubie(facelets string) (CubieCube, error) {
-	fc, err := ParseFaceCube(facelets)
+func parseToCubie(facelets string) (cube.CubieCube, error) {
+	fc, err := cube.ParseFaceCube(facelets)
 	if err != nil {
-		return CubieCube{}, fmt.Errorf("%w: %w", ErrInvalidFacelets, err)
+		return cube.CubieCube{}, fmt.Errorf("%w: %w", ErrInvalidFacelets, err)
 	}
 	if err := fc.Validate(); err != nil {
-		return CubieCube{}, fmt.Errorf("%w: %w", ErrInvalidFacelets, err)
+		return cube.CubieCube{}, fmt.Errorf("%w: %w", ErrInvalidFacelets, err)
 	}
 	cc, err := fc.ToCubieCube()
 	if err != nil {
-		return CubieCube{}, fmt.Errorf("%w: %w", ErrInvalidFacelets, err)
+		return cube.CubieCube{}, fmt.Errorf("%w: %w", ErrInvalidFacelets, err)
 	}
 	if err := cc.Verify(); err != nil {
-		return CubieCube{}, fmt.Errorf("%w: %w", ErrUnsolvable, err)
+		return cube.CubieCube{}, fmt.Errorf("%w: %w", ErrUnsolvable, err)
 	}
 	return cc, nil
 }
 
-func (s *Solver) solve(ctx context.Context, cc CubieCube) (Solution, error) {
+func (s *Solver) solve(ctx context.Context, cc cube.CubieCube) (cube.Solution, error) {
 	return s.solveWithMax(ctx, cc, s.maxMoves)
 }
 
-func (s *Solver) solveWithMax(ctx context.Context, cc CubieCube, maxMoves int) (Solution, error) {
+func (s *Solver) solveWithMax(ctx context.Context, cc cube.CubieCube, maxMoves int) (cube.Solution, error) {
 	st := newSearchState(s.tables, cc, maxMoves)
 
 	for depth := 0; depth <= maxMoves; depth++ {
 		if err := ctx.Err(); err != nil {
-			return Solution{}, fmt.Errorf("solve: %w", err)
+			return cube.Solution{}, fmt.Errorf("solve: %w", err)
 		}
 		n := st.phase1Search(ctx, 0, depth)
 		if n >= 0 {
 			return st.buildSolution(n), nil
 		}
 		if err := ctx.Err(); err != nil {
-			return Solution{}, fmt.Errorf("solve: %w", err)
+			return cube.Solution{}, fmt.Errorf("solve: %w", err)
 		}
 	}
-	return Solution{}, ErrNoSolution
+	return cube.Solution{}, ErrNoSolution
 }
 
 // searchState holds all working state for the IDA* search.
 type searchState struct {
 	tables   *Tables
-	cube     CubieCube
+	cc       cube.CubieCube
 	maxMoves int
 
 	axis  [maxSearchDepth]int
 	power [maxSearchDepth]int
 
 	// Phase 1 coordinates at each depth
-	twist   [maxSearchDepth]uint16
-	flip    [maxSearchDepth]uint16
-	udslice [maxSearchDepth]uint16
+	twistAt   [maxSearchDepth]uint16
+	flipAt    [maxSearchDepth]uint16
+	udSliceAt [maxSearchDepth]uint16
 
 	// Phase 2 coordinates at each depth
-	corner [maxSearchDepth]uint16
-	edge4  [maxSearchDepth]uint16
-	edge8  [maxSearchDepth]uint16
+	cornerAt [maxSearchDepth]uint16
+	edge4At  [maxSearchDepth]uint16
+	edge8At  [maxSearchDepth]uint16
 
 	minDist1 [maxSearchDepth]uint8
 	minDist2 [maxSearchDepth]uint8
 }
 
-func newSearchState(tables *Tables, cc CubieCube, maxMoves int) *searchState {
+func newSearchState(tables *Tables, cc cube.CubieCube, maxMoves int) *searchState {
 	st := &searchState{
 		tables:   tables,
-		cube:     cc,
+		cc:       cc,
 		maxMoves: maxMoves,
 	}
-	coord := NewCoordCube(&cc)
-	st.twist[0] = coord.Twist
-	st.flip[0] = coord.Flip
-	st.udslice[0] = coord.UDSlice
-	st.corner[0] = coord.CornerP
-	st.edge4[0] = coord.Edge4
-	st.edge8[0] = coord.Edge8
+	coord := newCoordCube(&cc)
+	st.twistAt[0] = coord.twist
+	st.flipAt[0] = coord.flip
+	st.udSliceAt[0] = coord.udSlice
+	st.cornerAt[0] = coord.cornerP
+	st.edge4At[0] = coord.edge4
+	st.edge8At[0] = coord.edge8
 	st.minDist1[0] = st.phase1Cost(0)
 	return st
 }
 
 func (st *searchState) phase1Cost(n int) uint8 {
-	idx1 := int(st.udslice[n])*NumTwist + int(st.twist[n])
-	idx2 := int(st.udslice[n])*NumFlip + int(st.flip[n])
+	idx1 := int(st.udSliceAt[n])*NumTwist + int(st.twistAt[n])
+	idx2 := int(st.udSliceAt[n])*NumFlip + int(st.flipAt[n])
 	d1 := st.tables.UDSliceTwistPrune[idx1]
 	d2 := st.tables.UDSliceFlipPrune[idx2]
 	if d1 > d2 {
@@ -186,8 +188,8 @@ func (st *searchState) phase1Cost(n int) uint8 {
 }
 
 func (st *searchState) phase2Cost(n int) uint8 {
-	idx1 := int(st.edge4[n])*NumCornerP + int(st.corner[n])
-	idx2 := int(st.edge4[n])*NumEdge8 + int(st.edge8[n])
+	idx1 := int(st.edge4At[n])*NumCornerP + int(st.cornerAt[n])
+	idx2 := int(st.edge4At[n])*NumEdge8 + int(st.edge8At[n])
 	d1 := st.tables.Edge4CornerPrune[idx1]
 	d2 := st.tables.Edge4Edge8Prune[idx2]
 	if d1 > d2 {
@@ -219,9 +221,9 @@ func (st *searchState) phase1Search(ctx context.Context, n, depth int) int {
 			st.axis[n] = face
 			st.power[n] = power
 
-			st.twist[n+1] = st.tables.TwistMove[st.twist[n]][mv]
-			st.flip[n+1] = st.tables.FlipMove[st.flip[n]][mv]
-			st.udslice[n+1] = st.tables.UDSliceMove[st.udslice[n]][mv]
+			st.twistAt[n+1] = st.tables.TwistMove[st.twistAt[n]][mv]
+			st.flipAt[n+1] = st.tables.FlipMove[st.flipAt[n]][mv]
+			st.udSliceAt[n+1] = st.tables.UDSliceMove[st.udSliceAt[n]][mv]
 			st.minDist1[n+1] = st.phase1Cost(n + 1)
 
 			result := st.phase1Search(ctx, n+1, depth-1)
@@ -234,16 +236,16 @@ func (st *searchState) phase1Search(ctx context.Context, n, depth int) int {
 }
 
 func (st *searchState) phase2Init(ctx context.Context, n int) int {
-	cc := st.cube
-	var tmp CubieCube
+	cc := st.cc
+	var tmp cube.CubieCube
 	for i := range n {
-		mv := &AllMoves[st.axis[i]*3+st.power[i]-1]
+		mv := &cube.AllMoves[st.axis[i]*3+st.power[i]-1]
 		cc.MultiplyInto(&tmp, mv)
 		cc = tmp
 	}
-	st.corner[n] = cc.CornerPerm()
-	st.edge4[n] = cc.Edge4()
-	st.edge8[n] = cc.Edge8()
+	st.cornerAt[n] = cornerPerm(&cc)
+	st.edge4At[n] = edge4(&cc)
+	st.edge8At[n] = edge8(&cc)
 	st.minDist2[n] = st.phase2Cost(n)
 
 	remaining := st.maxMoves - n
@@ -282,9 +284,9 @@ func (st *searchState) phase2Search(n, depth int) int {
 			st.axis[n] = face
 			st.power[n] = power
 
-			st.edge4[n+1] = st.tables.Edge4Move[st.edge4[n]][mv]
-			st.edge8[n+1] = st.tables.Edge8Move[st.edge8[n]][mv]
-			st.corner[n+1] = st.tables.CornerMove[st.corner[n]][mv]
+			st.edge4At[n+1] = st.tables.Edge4Move[st.edge4At[n]][mv]
+			st.edge8At[n+1] = st.tables.Edge8Move[st.edge8At[n]][mv]
+			st.cornerAt[n+1] = st.tables.CornerMove[st.cornerAt[n]][mv]
 			st.minDist2[n+1] = st.phase2Cost(n + 1)
 
 			result := st.phase2Search(n+1, depth-1)
@@ -296,10 +298,10 @@ func (st *searchState) phase2Search(n, depth int) int {
 	return searchNotFound
 }
 
-func (st *searchState) buildSolution(length int) Solution {
-	sol := Solution{Moves: make([]Move, length)}
+func (st *searchState) buildSolution(length int) cube.Solution {
+	sol := cube.Solution{Moves: make([]cube.Move, length)}
 	for i := range length {
-		sol.Moves[i] = Move(st.axis[i]*3 + st.power[i] - 1)
+		sol.Moves[i] = cube.Move(st.axis[i]*3 + st.power[i] - 1)
 	}
 	return sol
 }
@@ -322,11 +324,11 @@ func getDefaultSolver(maxMoves int) *Solver {
 }
 
 // Solve is a convenience function that uses a default solver.
-func Solve(ctx context.Context, facelets string, maxMoves int) (Solution, error) {
+func Solve(ctx context.Context, facelets string, maxMoves int) (cube.Solution, error) {
 	return getDefaultSolver(maxMoves).Solve(ctx, facelets)
 }
 
 // SolveBest is a convenience function that uses a default solver.
-func SolveBest(ctx context.Context, facelets string, maxMoves int) (Solution, error) {
+func SolveBest(ctx context.Context, facelets string, maxMoves int) (cube.Solution, error) {
 	return getDefaultSolver(maxMoves).SolveBest(ctx, facelets)
 }

@@ -1,4 +1,4 @@
-package twophase
+package cube
 
 // Move represents one of the 18 possible face moves.
 // Encoding: face*3 + power, where power is 0=90°, 1=180°, 2=270° (inverse).
@@ -87,7 +87,6 @@ var Phase2Moves = [10]Move{
 	MoveB2,
 }
 
-// baseMoveU defines the U face move at the cubie level.
 var baseMoveU = CubieCube{
 	CP: [NumCorners]Corner{UBR, URF, UFL, ULB, DFR, DLF, DBL, DRB},
 	CO: [NumCorners]uint8{0, 0, 0, 0, 0, 0, 0, 0},
@@ -95,7 +94,6 @@ var baseMoveU = CubieCube{
 	EO: [NumEdges]uint8{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
 }
 
-// baseMoveR defines the R face move at the cubie level.
 var baseMoveR = CubieCube{
 	CP: [NumCorners]Corner{DFR, UFL, ULB, URF, DRB, DLF, DBL, UBR},
 	CO: [NumCorners]uint8{2, 0, 0, 1, 1, 0, 0, 2},
@@ -103,7 +101,6 @@ var baseMoveR = CubieCube{
 	EO: [NumEdges]uint8{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
 }
 
-// baseMoveF defines the F face move at the cubie level.
 var baseMoveF = CubieCube{
 	CP: [NumCorners]Corner{UFL, DLF, ULB, UBR, URF, DFR, DBL, DRB},
 	CO: [NumCorners]uint8{1, 2, 0, 0, 2, 1, 0, 0},
@@ -111,7 +108,6 @@ var baseMoveF = CubieCube{
 	EO: [NumEdges]uint8{0, 1, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0},
 }
 
-// baseMoveD defines the D face move at the cubie level.
 var baseMoveD = CubieCube{
 	CP: [NumCorners]Corner{URF, UFL, ULB, UBR, DLF, DBL, DRB, DFR},
 	CO: [NumCorners]uint8{0, 0, 0, 0, 0, 0, 0, 0},
@@ -119,7 +115,6 @@ var baseMoveD = CubieCube{
 	EO: [NumEdges]uint8{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
 }
 
-// baseMoveL defines the L face move at the cubie level.
 var baseMoveL = CubieCube{
 	CP: [NumCorners]Corner{URF, ULB, DBL, UBR, DFR, UFL, DLF, DRB},
 	CO: [NumCorners]uint8{0, 1, 2, 0, 0, 2, 1, 0},
@@ -127,7 +122,6 @@ var baseMoveL = CubieCube{
 	EO: [NumEdges]uint8{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
 }
 
-// baseMoveB defines the B face move at the cubie level.
 var baseMoveB = CubieCube{
 	CP: [NumCorners]Corner{URF, UFL, UBR, DRB, DFR, DLF, ULB, DBL},
 	CO: [NumCorners]uint8{0, 0, 1, 2, 0, 0, 2, 1},

@@ -1,20 +1,24 @@
 package twophase
 
-import "sync"
+import (
+	"sync"
+
+	"github.com/timohahaa/rubiks-go/pkg/cube"
+)
 
 const invalidMove = 0xFFFF
 
 // Tables holds all precomputed move and pruning tables for the solver.
 type Tables struct {
 	// Phase 1 move tables
-	TwistMove   [NumTwist][NumMoves]uint16
-	FlipMove    [NumFlip][NumMoves]uint16
-	UDSliceMove [NumUDSlice][NumMoves]uint16
+	TwistMove   [NumTwist][cube.NumMoves]uint16
+	FlipMove    [NumFlip][cube.NumMoves]uint16
+	UDSliceMove [NumUDSlice][cube.NumMoves]uint16
 
 	// Phase 2 move tables
-	CornerMove [NumCornerP][NumMoves]uint16
-	Edge4Move  [NumEdge4][NumMoves]uint16
-	Edge8Move  [NumEdge8][NumMoves]uint16
+	CornerMove [NumCornerP][cube.NumMoves]uint16
+	Edge4Move  [NumEdge4][cube.NumMoves]uint16
+	Edge8Move  [NumEdge8][cube.NumMoves]uint16
 
 	// Phase 1 pruning tables
 	UDSliceTwistPrune [NumUDSlice * NumTwist]uint8
@@ -67,16 +71,16 @@ func (t *Tables) generate() {
 
 func (t *Tables) generateTwistMove() {
 	for i := range uint16(NumTwist) {
-		cc := IdentityCube()
-		cc.SetTwist(i)
-		var tmp CubieCube
+		cc := cube.IdentityCube()
+		setTwist(&cc, i)
+		var tmp cube.CubieCube
 		for face := range 6 {
 			for k := range 3 {
-				cc.MultiplyInto(&tmp, &BaseMoves[face])
+				cc.MultiplyInto(&tmp, &cube.BaseMoves[face])
 				cc = tmp
-				t.TwistMove[i][face*3+k] = cc.Twist()
+				t.TwistMove[i][face*3+k] = twist(&cc)
 			}
-			cc.MultiplyInto(&tmp, &BaseMoves[face])
+			cc.MultiplyInto(&tmp, &cube.BaseMoves[face])
 			cc = tmp
 		}
 	}
@@ -84,16 +88,16 @@ func (t *Tables) generateTwistMove() {
 
 func (t *Tables) generateFlipMove() {
 	for i := range uint16(NumFlip) {
-		cc := IdentityCube()
-		cc.SetFlip(i)
-		var tmp CubieCube
+		cc := cube.IdentityCube()
+		setFlip(&cc, i)
+		var tmp cube.CubieCube
 		for face := range 6 {
 			for k := range 3 {
-				cc.MultiplyInto(&tmp, &BaseMoves[face])
+				cc.MultiplyInto(&tmp, &cube.BaseMoves[face])
 				cc = tmp
-				t.FlipMove[i][face*3+k] = cc.Flip()
+				t.FlipMove[i][face*3+k] = flip(&cc)
 			}
-			cc.MultiplyInto(&tmp, &BaseMoves[face])
+			cc.MultiplyInto(&tmp, &cube.BaseMoves[face])
 			cc = tmp
 		}
 	}
@@ -101,16 +105,16 @@ func (t *Tables) generateFlipMove() {
 
 func (t *Tables) generateUDSliceMove() {
 	for i := range uint16(NumUDSlice) {
-		cc := IdentityCube()
-		cc.SetUDSlice(i)
-		var tmp CubieCube
+		cc := cube.IdentityCube()
+		setUDSlice(&cc, i)
+		var tmp cube.CubieCube
 		for face := range 6 {
 			for k := range 3 {
-				cc.MultiplyInto(&tmp, &BaseMoves[face])
+				cc.MultiplyInto(&tmp, &cube.BaseMoves[face])
 				cc = tmp
-				t.UDSliceMove[i][face*3+k] = cc.UDSlice()
+				t.UDSliceMove[i][face*3+k] = udSlice(&cc)
 			}
-			cc.MultiplyInto(&tmp, &BaseMoves[face])
+			cc.MultiplyInto(&tmp, &cube.BaseMoves[face])
 			cc = tmp
 		}
 	}
@@ -118,20 +122,20 @@ func (t *Tables) generateUDSliceMove() {
 
 func (t *Tables) generateCornerMove() {
 	for i := range uint16(NumCornerP) {
-		cc := IdentityCube()
-		cc.SetCornerPerm(i)
-		var tmp CubieCube
+		cc := cube.IdentityCube()
+		setCornerPerm(&cc, i)
+		var tmp cube.CubieCube
 		for face := range 6 {
 			for k := range 3 {
-				cc.MultiplyInto(&tmp, &BaseMoves[face])
+				cc.MultiplyInto(&tmp, &cube.BaseMoves[face])
 				cc = tmp
 				if k%2 == 0 && face%3 != 0 {
 					t.CornerMove[i][face*3+k] = invalidMove
 				} else {
-					t.CornerMove[i][face*3+k] = cc.CornerPerm()
+					t.CornerMove[i][face*3+k] = cornerPerm(&cc)
 				}
 			}
-			cc.MultiplyInto(&tmp, &BaseMoves[face])
+			cc.MultiplyInto(&tmp, &cube.BaseMoves[face])
 			cc = tmp
 		}
 	}
@@ -139,20 +143,20 @@ func (t *Tables) generateCornerMove() {
 
 func (t *Tables) generateEdge4Move() {
 	for i := range uint16(NumEdge4) {
-		cc := IdentityCube()
-		cc.SetEdge4(i)
-		var tmp CubieCube
+		cc := cube.IdentityCube()
+		setEdge4(&cc, i)
+		var tmp cube.CubieCube
 		for face := range 6 {
 			for k := range 3 {
-				cc.MultiplyInto(&tmp, &BaseMoves[face])
+				cc.MultiplyInto(&tmp, &cube.BaseMoves[face])
 				cc = tmp
 				if k%2 == 0 && face%3 != 0 {
 					t.Edge4Move[i][face*3+k] = invalidMove
 				} else {
-					t.Edge4Move[i][face*3+k] = cc.Edge4()
+					t.Edge4Move[i][face*3+k] = edge4(&cc)
 				}
 			}
-			cc.MultiplyInto(&tmp, &BaseMoves[face])
+			cc.MultiplyInto(&tmp, &cube.BaseMoves[face])
 			cc = tmp
 		}
 	}
@@ -160,20 +164,20 @@ func (t *Tables) generateEdge4Move() {
 
 func (t *Tables) generateEdge8Move() {
 	for i := range uint16(NumEdge8) {
-		cc := IdentityCube()
-		cc.SetEdge8(i)
-		var tmp CubieCube
+		cc := cube.IdentityCube()
+		setEdge8(&cc, i)
+		var tmp cube.CubieCube
 		for face := range 6 {
 			for k := range 3 {
-				cc.MultiplyInto(&tmp, &BaseMoves[face])
+				cc.MultiplyInto(&tmp, &cube.BaseMoves[face])
 				cc = tmp
 				if k%2 == 0 && face%3 != 0 {
 					t.Edge8Move[i][face*3+k] = invalidMove
 				} else {
-					t.Edge8Move[i][face*3+k] = cc.Edge8()
+					t.Edge8Move[i][face*3+k] = edge8(&cc)
 				}
 			}
-			cc.MultiplyInto(&tmp, &BaseMoves[face])
+			cc.MultiplyInto(&tmp, &cube.BaseMoves[face])
 			cc = tmp
 		}
 	}
@@ -194,11 +198,11 @@ func (t *Tables) generateUDSliceTwistPrune() {
 			if t.UDSliceTwistPrune[i] != depth {
 				continue
 			}
-			udslice := uint16(i / NumTwist)
-			twist := uint16(i % NumTwist)
-			for m := range uint8(NumMoves) {
-				newUDSlice := t.UDSliceMove[udslice][m]
-				newTwist := t.TwistMove[twist][m]
+			udsl := uint16(i / NumTwist)
+			tw := uint16(i % NumTwist)
+			for m := range uint8(cube.NumMoves) {
+				newUDSlice := t.UDSliceMove[udsl][m]
+				newTwist := t.TwistMove[tw][m]
 				idx := int(newUDSlice)*NumTwist + int(newTwist)
 				if t.UDSliceTwistPrune[idx] == pruneEmpty {
 					t.UDSliceTwistPrune[idx] = depth + 1
@@ -223,11 +227,11 @@ func (t *Tables) generateUDSliceFlipPrune() {
 			if t.UDSliceFlipPrune[i] != depth {
 				continue
 			}
-			udslice := uint16(i / NumFlip)
-			flip := uint16(i % NumFlip)
-			for m := range uint8(NumMoves) {
-				newUDSlice := t.UDSliceMove[udslice][m]
-				newFlip := t.FlipMove[flip][m]
+			udsl := uint16(i / NumFlip)
+			fl := uint16(i % NumFlip)
+			for m := range uint8(cube.NumMoves) {
+				newUDSlice := t.UDSliceMove[udsl][m]
+				newFlip := t.FlipMove[fl][m]
 				idx := int(newUDSlice)*NumFlip + int(newFlip)
 				if t.UDSliceFlipPrune[idx] == pruneEmpty {
 					t.UDSliceFlipPrune[idx] = depth + 1
@@ -239,10 +243,10 @@ func (t *Tables) generateUDSliceFlipPrune() {
 	}
 }
 
-var phase2MoveIndices [len(Phase2Moves)]uint8
+var phase2MoveIndices [len(cube.Phase2Moves)]uint8
 
 func init() {
-	for i, m := range Phase2Moves {
+	for i, m := range cube.Phase2Moves {
 		phase2MoveIndices[i] = uint8(m)
 	}
 }
@@ -260,10 +264,10 @@ func (t *Tables) generateEdge4CornerPrune() {
 			if t.Edge4CornerPrune[i] != depth {
 				continue
 			}
-			edge4 := uint16(i / NumCornerP)
+			e4 := uint16(i / NumCornerP)
 			corner := uint16(i % NumCornerP)
 			for _, m := range phase2MoveIndices {
-				newEdge4 := t.Edge4Move[edge4][m]
+				newEdge4 := t.Edge4Move[e4][m]
 				newCorner := t.CornerMove[corner][m]
 				if newEdge4 == invalidMove || newCorner == invalidMove {
 					continue
@@ -292,11 +296,11 @@ func (t *Tables) generateEdge4Edge8Prune() {
 			if t.Edge4Edge8Prune[i] != depth {
 				continue
 			}
-			edge4 := uint16(i / NumEdge8)
-			edge8 := uint16(i % NumEdge8)
+			e4 := uint16(i / NumEdge8)
+			e8 := uint16(i % NumEdge8)
 			for _, m := range phase2MoveIndices {
-				newEdge4 := t.Edge4Move[edge4][m]
-				newEdge8 := t.Edge8Move[edge8][m]
+				newEdge4 := t.Edge4Move[e4][m]
+				newEdge8 := t.Edge8Move[e8][m]
 				if newEdge4 == invalidMove || newEdge8 == invalidMove {
 					continue
 				}
