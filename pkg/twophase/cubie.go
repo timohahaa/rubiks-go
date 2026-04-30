@@ -94,6 +94,18 @@ func (c CubieCube) Multiply(m CubieCube) CubieCube {
 	return result
 }
 
+// MultiplyInto writes the result of c * m into dst without allocating.
+func (c *CubieCube) MultiplyInto(dst *CubieCube, m *CubieCube) {
+	for i := range NumCorners {
+		dst.CP[i] = c.CP[m.CP[i]]
+		dst.CO[i] = (c.CO[m.CP[i]] + m.CO[i]) % 3
+	}
+	for i := range NumEdges {
+		dst.EP[i] = c.EP[m.EP[i]]
+		dst.EO[i] = (c.EO[m.EP[i]] + m.EO[i]) % 2
+	}
+}
+
 // Inverse returns the inverse of this cube permutation.
 func (c CubieCube) Inverse() CubieCube {
 	var inv CubieCube

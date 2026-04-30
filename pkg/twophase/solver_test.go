@@ -38,6 +38,13 @@ func TestCoordinateRoundtrips(t *testing.T) {
 					t.Fatalf("Set(%d) -> Get() = %d", i, got)
 				}
 			}
+			// Always check the last valid index
+			last := tt.max - 1
+			tt.set(&c, last)
+			got := tt.get(&c)
+			if got != last {
+				t.Fatalf("Set(%d) -> Get() = %d (last valid index)", last, got)
+			}
 		})
 	}
 }
@@ -173,14 +180,6 @@ func TestNewCoordCubeIdentity(t *testing.T) {
 	}
 }
 
-// applySolution applies a solution's moves to a CubieCube and returns the result.
-func applySolution(t *testing.T, cc CubieCube, sol Solution) CubieCube {
-	t.Helper()
-	for _, m := range sol.Moves {
-		cc = cc.Multiply(AllMoves[m])
-	}
-	return cc
-}
 
 // scrambleCube applies a sequence of moves to the identity cube.
 func scrambleCube(moves []Move) CubieCube {
@@ -191,6 +190,23 @@ func scrambleCube(moves []Move) CubieCube {
 	return cc
 }
 
+var solverTestScrambles = []struct {
+	name  string
+	moves []Move
+}{
+	{"solved", nil},
+	{"U", []Move{MoveU1}},
+	{"R_U_F", []Move{MoveR1, MoveU1, MoveF1}},
+	{"R_U_Ri_Ui_Fi_D2_B_L", []Move{
+		MoveR1, MoveU1, MoveR3, MoveU3, MoveF3, MoveD2, MoveB1, MoveL1,
+	}},
+	{"19-move scramble", []Move{
+		MoveU2, MoveF2, MoveU2, MoveF3, MoveL2, MoveB2, MoveL2, MoveF2,
+		MoveU2, MoveR2, MoveL1, MoveF1, MoveL3, MoveB3, MoveU1, MoveB1,
+		MoveD1, MoveR2, MoveB3,
+	}},
+}
+
 func TestSolveScrambles(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping integration tests in short mode")
@@ -198,24 +214,7 @@ func TestSolveScrambles(t *testing.T) {
 
 	solver := NewSolver(WithMaxMoves(25))
 
-	tests := []struct {
-		name  string
-		moves []Move
-	}{
-		{"solved", nil},
-		{"U", []Move{MoveU1}},
-		{"R_U_F", []Move{MoveR1, MoveU1, MoveF1}},
-		{"R_U_Ri_Ui_Fi_D2_B_L", []Move{
-			MoveR1, MoveU1, MoveR3, MoveU3, MoveF3, MoveD2, MoveB1, MoveL1,
-		}},
-		{"19-move scramble", []Move{
-			MoveU2, MoveF2, MoveU2, MoveF3, MoveL2, MoveB2, MoveL2, MoveF2,
-			MoveU2, MoveR2, MoveL1, MoveF1, MoveL3, MoveB3, MoveU1, MoveB1,
-			MoveD1, MoveR2, MoveB3,
-		}},
-	}
-
-	for _, tt := range tests {
+	for _, tt := range solverTestScrambles {
 		t.Run(tt.name, func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 			defer cancel()
@@ -229,11 +228,94 @@ func TestSolveScrambles(t *testing.T) {
 				t.Fatalf("Solve: %v", err)
 			}
 
-			result := applySolution(t, scrambled, sol)
+			result := sol.Apply(scrambled)
 			if result != id {
 				t.Fatalf("solution %q does not solve the cube", sol)
 			}
 			t.Logf("solved in %d moves: %s", sol.Len(), sol)
 		})
 	}
+}
+
+func TestSolveBest(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping integration tests in short mode")
+	}
+
+	solver := NewSolver(WithMaxMoves(25))
+
+	for _, tt := range solverTestScrambles {
+		if tt.moves == nil {
+			continue
+		}
+		t.Run(tt.name, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			defer cancel()
+
+			id := IdentityCube()
+			scrambled := scrambleCube(tt.moves)
+			fc := scrambled.ToFaceCube().String()
+
+			sol, err := solver.Solve(ctx, fc)
+			if err != nil {
+				t.Fatalf("Solve: %v", err)
+			}
+
+			best, err := solver.SolveBest(ctx, fc)
+			if err != nil {
+				t.Fatalf("SolveBest: %v", err)
+			}
+
+			result := best.Apply(scrambled)
+			if result != id {
+				t.Fatalf("SolveBest solution %q does not solve the cube", best)
+			}
+			if best.Len() > sol.Len() {
+				t.Fatalf("SolveBest (%d moves) is longer than Solve (%d moves)", best.Len(), sol.Len())
+			}
+			t.Logf("Solve: %d moves, SolveBest: %d moves", sol.Len(), best.Len())
+		})
+	}
+}
+
+func BenchmarkInitTables(b *testing.B) {
+	for b.Loop() {
+		t := &Tables{}
+		t.generate()
+	}
+}
+
+func BenchmarkSolve(b *testing.B) {
+	solver := NewSolver(WithMaxMoves(25))
+	scrambled := scrambleCube([]Move{
+		MoveU2, MoveF2, MoveU2, MoveF3, MoveL2, MoveB2, MoveL2, MoveF2,
+		MoveU2, MoveR2, MoveL1, MoveF1, MoveL3, MoveB3, MoveU1, MoveB1,
+		MoveD1, MoveR2, MoveB3,
+	})
+	fc := scrambled.ToFaceCube().String()
+	ctx := context.Background()
+
+	b.ResetTimer()
+	for b.Loop() {
+		_, err := solver.Solve(ctx, fc)
+		if err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
+func FuzzParseFaceCube(f *testing.F) {
+	f.Add("UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB")
+	f.Add("")
+	f.Add("XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX")
+	f.Add("UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBA")
+	f.Add("short")
+
+	f.Fuzz(func(t *testing.T, s string) {
+		fc, err := ParseFaceCube(s)
+		if err != nil {
+			return
+		}
+		_ = fc.Validate()
+	})
 }

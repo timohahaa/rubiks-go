@@ -46,17 +46,23 @@ func Init() {
 }
 
 func (t *Tables) generate() {
-	t.generateTwistMove()
-	t.generateFlipMove()
-	t.generateUDSliceMove()
-	t.generateCornerMove()
-	t.generateEdge4Move()
-	t.generateEdge8Move()
+	var wg sync.WaitGroup
 
-	t.generateUDSliceTwistPrune()
-	t.generateUDSliceFlipPrune()
-	t.generateEdge4CornerPrune()
-	t.generateEdge4Edge8Prune()
+	wg.Add(6)
+	go func() { defer wg.Done(); t.generateTwistMove() }()
+	go func() { defer wg.Done(); t.generateFlipMove() }()
+	go func() { defer wg.Done(); t.generateUDSliceMove() }()
+	go func() { defer wg.Done(); t.generateCornerMove() }()
+	go func() { defer wg.Done(); t.generateEdge4Move() }()
+	go func() { defer wg.Done(); t.generateEdge8Move() }()
+	wg.Wait()
+
+	wg.Add(4)
+	go func() { defer wg.Done(); t.generateUDSliceTwistPrune() }()
+	go func() { defer wg.Done(); t.generateUDSliceFlipPrune() }()
+	go func() { defer wg.Done(); t.generateEdge4CornerPrune() }()
+	go func() { defer wg.Done(); t.generateEdge4Edge8Prune() }()
+	wg.Wait()
 }
 
 func (t *Tables) generateTwistMove() {
@@ -215,14 +221,12 @@ func (t *Tables) generateUDSliceFlipPrune() {
 	}
 }
 
-// phase2Moves lists the indices of moves valid in phase 2.
-var phase2MoveIndices = [10]uint8{
-	0, 1, 2, // U, U2, U'
-	9, 10, 11, // D, D2, D'
-	4,  // R2
-	7,  // F2
-	13, // L2
-	16, // B2
+var phase2MoveIndices [len(Phase2Moves)]uint8
+
+func init() {
+	for i, m := range Phase2Moves {
+		phase2MoveIndices[i] = uint8(m)
+	}
 }
 
 func (t *Tables) generateEdge4CornerPrune() {

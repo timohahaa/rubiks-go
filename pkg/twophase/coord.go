@@ -1,3 +1,5 @@
+// Package twophase implements Kociemba's two-phase algorithm for solving
+// Rubik's cube
 package twophase
 
 // Coordinate bounds.
@@ -87,10 +89,7 @@ func (c *CubieCube) SetUDSlice(coord uint16) {
 	sliceEdges := [4]Edge{FR, FL, BL, BR}
 	otherEdges := [8]Edge{UR, UF, UL, UB, DR, DF, DL, DB}
 
-	// Invalidate all edge positions
-	for i := range NumEdges {
-		c.EP[i] = DB
-	}
+	var occupied [NumEdges]bool
 
 	// Place slice edges using combinatorial decoding
 	seen := 3
@@ -98,6 +97,7 @@ func (c *CubieCube) SetUDSlice(coord uint16) {
 		v := cnk(uint16(j), uint16(seen))
 		if int(coord)-int(v) < 0 {
 			c.EP[j] = sliceEdges[seen]
+			occupied[j] = true
 			seen--
 		} else {
 			coord -= v
@@ -107,7 +107,7 @@ func (c *CubieCube) SetUDSlice(coord uint16) {
 	// Fill remaining positions with non-slice edges
 	x := 0
 	for j := range NumEdges {
-		if c.EP[j] == DB {
+		if !occupied[j] {
 			c.EP[j] = otherEdges[x]
 			x++
 		}
@@ -162,7 +162,7 @@ func (c *CubieCube) Edge4() uint16 {
 				s++
 			}
 		}
-		coord = uint16(j)*(coord+s)
+		coord = uint16(j) * (coord + s)
 	}
 	return coord
 }
@@ -199,7 +199,7 @@ func (c *CubieCube) Edge8() uint16 {
 				s++
 			}
 		}
-		coord = uint16(j)*(coord+s)
+		coord = uint16(j) * (coord + s)
 	}
 	return coord
 }

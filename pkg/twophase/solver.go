@@ -3,6 +3,7 @@ package twophase
 import (
 	"context"
 	"errors"
+	"fmt"
 	"sync"
 )
 
@@ -14,6 +15,13 @@ var (
 
 const defaultMaxMoves = 21
 const maxSearchDepth = 32
+
+const (
+	searchNotFound = -1
+	searchTimeout  = -2
+)
+
+func isUDFace(face int) bool { return face%3 == 0 }
 
 // Solver holds precomputed tables and configuration for solving cubes.
 type Solver struct {
@@ -85,17 +93,17 @@ func (s *Solver) SolveBest(ctx context.Context, facelets string) (Solution, erro
 func parseToCubie(facelets string) (CubieCube, error) {
 	fc, err := ParseFaceCube(facelets)
 	if err != nil {
-		return CubieCube{}, ErrInvalidFacelets
+		return CubieCube{}, fmt.Errorf("%w: %w", ErrInvalidFacelets, err)
 	}
 	if err := fc.Validate(); err != nil {
-		return CubieCube{}, ErrInvalidFacelets
+		return CubieCube{}, fmt.Errorf("%w: %w", ErrInvalidFacelets, err)
 	}
 	cc, err := fc.ToCubieCube()
 	if err != nil {
-		return CubieCube{}, ErrInvalidFacelets
+		return CubieCube{}, fmt.Errorf("%w: %w", ErrInvalidFacelets, err)
 	}
 	if err := cc.Verify(); err != nil {
-		return CubieCube{}, ErrUnsolvable
+		return CubieCube{}, fmt.Errorf("%w: %w", ErrUnsolvable, err)
 	}
 	return cc, nil
 }
@@ -115,7 +123,7 @@ func (s *Solver) solveWithMax(ctx context.Context, cc CubieCube, maxMoves int) (
 		if n >= 0 {
 			return st.buildSolution(n), nil
 		}
-		if n == -2 {
+		if n == searchTimeout {
 			return Solution{}, ErrTimeout
 		}
 	}
@@ -186,13 +194,13 @@ func (st *searchState) phase2Cost(n int) uint8 {
 
 func (st *searchState) phase1Search(ctx context.Context, n, depth int) int {
 	if ctx.Err() != nil {
-		return -2
+		return searchTimeout
 	}
 	if st.minDist1[n] == 0 {
 		return st.phase2Init(ctx, n)
 	}
 	if int(st.minDist1[n]) > depth {
-		return -1
+		return searchNotFound
 	}
 
 	for face := range 6 {
@@ -216,25 +224,26 @@ func (st *searchState) phase1Search(ctx context.Context, n, depth int) int {
 			if result >= 0 {
 				return result
 			}
-			if result == -2 {
-				return -2
+			if result == searchTimeout {
+				return searchTimeout
 			}
 		}
 	}
-	return -1
+	return searchNotFound
 }
 
 func (st *searchState) phase2Init(ctx context.Context, n int) int {
 	if ctx.Err() != nil {
-		return -2
+		return searchTimeout
 	}
 
 	// Replay phase 1 moves on the original CubieCube to get exact phase 2 state
 	cc := st.cube
+	var tmp CubieCube
 	for i := range n {
-		for range st.power[i] {
-			cc = cc.Multiply(BaseMoves[st.axis[i]])
-		}
+		mv := &AllMoves[st.axis[i]*3+st.power[i]-1]
+		cc.MultiplyInto(&tmp, mv)
+		cc = tmp
 	}
 	st.corner[n] = cc.CornerPerm()
 	st.edge4[n] = cc.Edge4()
@@ -247,11 +256,11 @@ func (st *searchState) phase2Init(ctx context.Context, n int) int {
 		if result >= 0 {
 			return result
 		}
-		if result == -2 {
-			return -2
+		if result == searchTimeout {
+			return searchTimeout
 		}
 	}
-	return -1
+	return searchNotFound
 }
 
 func (st *searchState) phase2Search(ctx context.Context, n, depth int) int {
@@ -259,10 +268,10 @@ func (st *searchState) phase2Search(ctx context.Context, n, depth int) int {
 		return n
 	}
 	if int(st.minDist2[n]) > depth {
-		return -1
+		return searchNotFound
 	}
 	if ctx.Err() != nil {
-		return -2
+		return searchTimeout
 	}
 
 	for face := range 6 {
@@ -273,8 +282,7 @@ func (st *searchState) phase2Search(ctx context.Context, n, depth int) int {
 			}
 		}
 		for power := 1; power <= 3; power++ {
-			// In phase 2, only U/D allow all powers; R/F/L/B only allow half turns
-			if face%3 != 0 && power != 2 {
+			if !isUDFace(face) && power != 2 {
 				continue
 			}
 			mv := face*3 + power - 1
@@ -290,12 +298,12 @@ func (st *searchState) phase2Search(ctx context.Context, n, depth int) int {
 			if result >= 0 {
 				return result
 			}
-			if result == -2 {
-				return -2
+			if result == searchTimeout {
+				return searchTimeout
 			}
 		}
 	}
-	return -1
+	return searchNotFound
 }
 
 func (st *searchState) buildSolution(length int) Solution {
