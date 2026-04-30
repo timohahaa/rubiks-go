@@ -85,11 +85,15 @@ func (c CubieCube) Multiply(m CubieCube) CubieCube {
 	var result CubieCube
 	for i := range NumCorners {
 		result.CP[i] = c.CP[m.CP[i]]
-		result.CO[i] = (c.CO[m.CP[i]] + m.CO[i]) % 3
+		co := c.CO[m.CP[i]] + m.CO[i]
+		if co >= 3 {
+			co -= 3
+		}
+		result.CO[i] = co
 	}
 	for i := range NumEdges {
 		result.EP[i] = c.EP[m.EP[i]]
-		result.EO[i] = (c.EO[m.EP[i]] + m.EO[i]) % 2
+		result.EO[i] = (c.EO[m.EP[i]] + m.EO[i]) & 1
 	}
 	return result
 }
@@ -98,11 +102,15 @@ func (c CubieCube) Multiply(m CubieCube) CubieCube {
 func (c *CubieCube) MultiplyInto(dst *CubieCube, m *CubieCube) {
 	for i := range NumCorners {
 		dst.CP[i] = c.CP[m.CP[i]]
-		dst.CO[i] = (c.CO[m.CP[i]] + m.CO[i]) % 3
+		co := c.CO[m.CP[i]] + m.CO[i]
+		if co >= 3 {
+			co -= 3
+		}
+		dst.CO[i] = co
 	}
 	for i := range NumEdges {
 		dst.EP[i] = c.EP[m.EP[i]]
-		dst.EO[i] = (c.EO[m.EP[i]] + m.EO[i]) % 2
+		dst.EO[i] = (c.EO[m.EP[i]] + m.EO[i]) & 1
 	}
 }
 

@@ -69,12 +69,15 @@ func (t *Tables) generateTwistMove() {
 	for i := range uint16(NumTwist) {
 		cc := IdentityCube()
 		cc.SetTwist(i)
+		var tmp CubieCube
 		for face := range 6 {
 			for k := range 3 {
-				cc = cc.Multiply(BaseMoves[face])
+				cc.MultiplyInto(&tmp, &BaseMoves[face])
+				cc = tmp
 				t.TwistMove[i][face*3+k] = cc.Twist()
 			}
-			cc = cc.Multiply(BaseMoves[face])
+			cc.MultiplyInto(&tmp, &BaseMoves[face])
+			cc = tmp
 		}
 	}
 }
@@ -83,12 +86,15 @@ func (t *Tables) generateFlipMove() {
 	for i := range uint16(NumFlip) {
 		cc := IdentityCube()
 		cc.SetFlip(i)
+		var tmp CubieCube
 		for face := range 6 {
 			for k := range 3 {
-				cc = cc.Multiply(BaseMoves[face])
+				cc.MultiplyInto(&tmp, &BaseMoves[face])
+				cc = tmp
 				t.FlipMove[i][face*3+k] = cc.Flip()
 			}
-			cc = cc.Multiply(BaseMoves[face])
+			cc.MultiplyInto(&tmp, &BaseMoves[face])
+			cc = tmp
 		}
 	}
 }
@@ -97,12 +103,15 @@ func (t *Tables) generateUDSliceMove() {
 	for i := range uint16(NumUDSlice) {
 		cc := IdentityCube()
 		cc.SetUDSlice(i)
+		var tmp CubieCube
 		for face := range 6 {
 			for k := range 3 {
-				cc = cc.Multiply(BaseMoves[face])
+				cc.MultiplyInto(&tmp, &BaseMoves[face])
+				cc = tmp
 				t.UDSliceMove[i][face*3+k] = cc.UDSlice()
 			}
-			cc = cc.Multiply(BaseMoves[face])
+			cc.MultiplyInto(&tmp, &BaseMoves[face])
+			cc = tmp
 		}
 	}
 }
@@ -111,16 +120,19 @@ func (t *Tables) generateCornerMove() {
 	for i := range uint16(NumCornerP) {
 		cc := IdentityCube()
 		cc.SetCornerPerm(i)
+		var tmp CubieCube
 		for face := range 6 {
 			for k := range 3 {
-				cc = cc.Multiply(BaseMoves[face])
+				cc.MultiplyInto(&tmp, &BaseMoves[face])
+				cc = tmp
 				if k%2 == 0 && face%3 != 0 {
 					t.CornerMove[i][face*3+k] = invalidMove
 				} else {
 					t.CornerMove[i][face*3+k] = cc.CornerPerm()
 				}
 			}
-			cc = cc.Multiply(BaseMoves[face])
+			cc.MultiplyInto(&tmp, &BaseMoves[face])
+			cc = tmp
 		}
 	}
 }
@@ -129,16 +141,19 @@ func (t *Tables) generateEdge4Move() {
 	for i := range uint16(NumEdge4) {
 		cc := IdentityCube()
 		cc.SetEdge4(i)
+		var tmp CubieCube
 		for face := range 6 {
 			for k := range 3 {
-				cc = cc.Multiply(BaseMoves[face])
+				cc.MultiplyInto(&tmp, &BaseMoves[face])
+				cc = tmp
 				if k%2 == 0 && face%3 != 0 {
 					t.Edge4Move[i][face*3+k] = invalidMove
 				} else {
 					t.Edge4Move[i][face*3+k] = cc.Edge4()
 				}
 			}
-			cc = cc.Multiply(BaseMoves[face])
+			cc.MultiplyInto(&tmp, &BaseMoves[face])
+			cc = tmp
 		}
 	}
 }
@@ -147,16 +162,19 @@ func (t *Tables) generateEdge8Move() {
 	for i := range uint16(NumEdge8) {
 		cc := IdentityCube()
 		cc.SetEdge8(i)
+		var tmp CubieCube
 		for face := range 6 {
 			for k := range 3 {
-				cc = cc.Multiply(BaseMoves[face])
+				cc.MultiplyInto(&tmp, &BaseMoves[face])
+				cc = tmp
 				if k%2 == 0 && face%3 != 0 {
 					t.Edge8Move[i][face*3+k] = invalidMove
 				} else {
 					t.Edge8Move[i][face*3+k] = cc.Edge8()
 				}
 			}
-			cc = cc.Multiply(BaseMoves[face])
+			cc.MultiplyInto(&tmp, &BaseMoves[face])
+			cc = tmp
 		}
 	}
 }

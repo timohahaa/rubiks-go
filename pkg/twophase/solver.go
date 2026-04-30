@@ -113,18 +113,15 @@ func (s *Solver) solve(ctx context.Context, cc CubieCube) (Solution, error) {
 }
 
 func (s *Solver) solveWithMax(ctx context.Context, cc CubieCube, maxMoves int) (Solution, error) {
-	st := newSearchState(s.tables, cc, maxMoves)
+	st := newSearchState(s.tables, cc, maxMoves, ctx)
 
 	for depth := 0; depth <= maxMoves; depth++ {
 		if ctx.Err() != nil {
 			return Solution{}, ErrTimeout
 		}
-		n := st.phase1Search(ctx, 0, depth)
+		n := st.phase1Search(0, depth)
 		if n >= 0 {
 			return st.buildSolution(n), nil
-		}
-		if n == searchTimeout {
-			return Solution{}, ErrTimeout
 		}
 	}
 	return Solution{}, ErrTimeout
@@ -133,6 +130,7 @@ func (s *Solver) solveWithMax(ctx context.Context, cc CubieCube, maxMoves int) (
 // searchState holds all working state for the IDA* search.
 type searchState struct {
 	tables   *Tables
+	ctx      context.Context
 	cube     CubieCube
 	maxMoves int
 
@@ -153,9 +151,10 @@ type searchState struct {
 	minDist2 [maxSearchDepth]uint8
 }
 
-func newSearchState(tables *Tables, cc CubieCube, maxMoves int) *searchState {
+func newSearchState(tables *Tables, cc CubieCube, maxMoves int, ctx context.Context) *searchState {
 	st := &searchState{
 		tables:   tables,
+		ctx:      ctx,
 		cube:     cc,
 		maxMoves: maxMoves,
 	}
@@ -192,14 +191,14 @@ func (st *searchState) phase2Cost(n int) uint8 {
 	return d2
 }
 
-func (st *searchState) phase1Search(ctx context.Context, n, depth int) int {
-	if ctx.Err() != nil {
-		return searchTimeout
-	}
+func (st *searchState) phase1Search(n, depth int) int {
 	if st.minDist1[n] == 0 {
-		return st.phase2Init(ctx, n)
+		return st.phase2Init(n)
 	}
 	if int(st.minDist1[n]) > depth {
+		return searchNotFound
+	}
+	if n <= 1 && st.ctx.Err() != nil {
 		return searchNotFound
 	}
 
@@ -220,24 +219,16 @@ func (st *searchState) phase1Search(ctx context.Context, n, depth int) int {
 			st.udslice[n+1] = st.tables.UDSliceMove[st.udslice[n]][mv]
 			st.minDist1[n+1] = st.phase1Cost(n + 1)
 
-			result := st.phase1Search(ctx, n+1, depth-1)
+			result := st.phase1Search(n+1, depth-1)
 			if result >= 0 {
 				return result
-			}
-			if result == searchTimeout {
-				return searchTimeout
 			}
 		}
 	}
 	return searchNotFound
 }
 
-func (st *searchState) phase2Init(ctx context.Context, n int) int {
-	if ctx.Err() != nil {
-		return searchTimeout
-	}
-
-	// Replay phase 1 moves on the original CubieCube to get exact phase 2 state
+func (st *searchState) phase2Init(n int) int {
 	cc := st.cube
 	var tmp CubieCube
 	for i := range n {
@@ -252,26 +243,23 @@ func (st *searchState) phase2Init(ctx context.Context, n int) int {
 
 	remaining := st.maxMoves - n
 	for depth := range remaining + 1 {
-		result := st.phase2Search(ctx, n, depth)
+		if st.ctx.Err() != nil {
+			return searchNotFound
+		}
+		result := st.phase2Search(n, depth)
 		if result >= 0 {
 			return result
-		}
-		if result == searchTimeout {
-			return searchTimeout
 		}
 	}
 	return searchNotFound
 }
 
-func (st *searchState) phase2Search(ctx context.Context, n, depth int) int {
+func (st *searchState) phase2Search(n, depth int) int {
 	if st.minDist2[n] == 0 {
 		return n
 	}
 	if int(st.minDist2[n]) > depth {
 		return searchNotFound
-	}
-	if ctx.Err() != nil {
-		return searchTimeout
 	}
 
 	for face := range 6 {
@@ -294,12 +282,9 @@ func (st *searchState) phase2Search(ctx context.Context, n, depth int) int {
 			st.corner[n+1] = st.tables.CornerMove[st.corner[n]][mv]
 			st.minDist2[n+1] = st.phase2Cost(n + 1)
 
-			result := st.phase2Search(ctx, n+1, depth-1)
+			result := st.phase2Search(n+1, depth-1)
 			if result >= 0 {
 				return result
-			}
-			if result == searchTimeout {
-				return searchTimeout
 			}
 		}
 	}
