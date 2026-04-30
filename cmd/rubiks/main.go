@@ -19,11 +19,7 @@ func main() {
 	facelets := os.Args[1]
 
 	fmt.Println("Initializing solver...")
-	solver, err := twophase.NewSolver(twophase.WithMaxMoves(21))
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error initializing solver: %v\n", err)
-		os.Exit(1)
-	}
+	solver := twophase.NewSolver(twophase.WithMaxMoves(21))
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()

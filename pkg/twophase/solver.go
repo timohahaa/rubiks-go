@@ -13,6 +13,7 @@ var (
 )
 
 const defaultMaxMoves = 21
+const maxSearchDepth = 32
 
 // Solver holds precomputed tables and configuration for solving cubes.
 type Solver struct {
@@ -35,17 +36,13 @@ func WithMaxMoves(n int) Option {
 
 // NewSolver creates a Solver, generating move/pruning tables.
 // This may take a few seconds on first call.
-func NewSolver(opts ...Option) (*Solver, error) {
+func NewSolver(opts ...Option) *Solver {
 	s := &Solver{maxMoves: defaultMaxMoves}
 	for _, opt := range opts {
 		opt(s)
 	}
-	tables, err := initTables()
-	if err != nil {
-		return nil, err
-	}
-	s.tables = tables
-	return s, nil
+	s.tables = initTables()
+	return s
 }
 
 // Solve finds a solution for the cube described by a 54-character facelets string.
@@ -131,21 +128,21 @@ type searchState struct {
 	cube     CubieCube
 	maxMoves int
 
-	axis  [32]int
-	power [32]int
+	axis  [maxSearchDepth]int
+	power [maxSearchDepth]int
 
 	// Phase 1 coordinates at each depth
-	twist   [32]uint16
-	flip    [32]uint16
-	udslice [32]uint16
+	twist   [maxSearchDepth]uint16
+	flip    [maxSearchDepth]uint16
+	udslice [maxSearchDepth]uint16
 
 	// Phase 2 coordinates at each depth
-	corner [32]uint16
-	edge4  [32]uint16
-	edge8  [32]uint16
+	corner [maxSearchDepth]uint16
+	edge4  [maxSearchDepth]uint16
+	edge8  [maxSearchDepth]uint16
 
-	minDist1 [32]uint8
-	minDist2 [32]uint8
+	minDist1 [maxSearchDepth]uint8
+	minDist2 [maxSearchDepth]uint8
 }
 
 func newSearchState(tables *Tables, cc CubieCube, maxMoves int) *searchState {
@@ -314,36 +311,24 @@ func (st *searchState) buildSolution(length int) Solution {
 var (
 	defaultSolver     *Solver
 	defaultSolverOnce sync.Once
-	defaultSolverErr  error
 )
 
-func getDefaultSolver(maxMoves int) (*Solver, error) {
+func getDefaultSolver(maxMoves int) *Solver {
 	defaultSolverOnce.Do(func() {
-		defaultSolver, defaultSolverErr = NewSolver()
+		defaultSolver = NewSolver()
 	})
-	if defaultSolverErr != nil {
-		return nil, defaultSolverErr
-	}
 	if maxMoves > 0 && maxMoves != defaultSolver.maxMoves {
-		return &Solver{tables: defaultSolver.tables, maxMoves: maxMoves}, nil
+		return &Solver{tables: defaultSolver.tables, maxMoves: maxMoves}
 	}
-	return defaultSolver, nil
+	return defaultSolver
 }
 
 // Solve is a convenience function that uses a default solver.
 func Solve(ctx context.Context, facelets string, maxMoves int) (Solution, error) {
-	s, err := getDefaultSolver(maxMoves)
-	if err != nil {
-		return Solution{}, err
-	}
-	return s.Solve(ctx, facelets)
+	return getDefaultSolver(maxMoves).Solve(ctx, facelets)
 }
 
 // SolveBest is a convenience function that uses a default solver.
 func SolveBest(ctx context.Context, facelets string, maxMoves int) (Solution, error) {
-	s, err := getDefaultSolver(maxMoves)
-	if err != nil {
-		return Solution{}, err
-	}
-	return s.SolveBest(ctx, facelets)
+	return getDefaultSolver(maxMoves).SolveBest(ctx, facelets)
 }

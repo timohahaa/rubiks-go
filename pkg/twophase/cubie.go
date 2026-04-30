@@ -17,6 +17,15 @@ const (
 
 const NumCorners = 8
 
+var cornerNames = [NumCorners]string{"URF", "UFL", "ULB", "UBR", "DFR", "DLF", "DBL", "DRB"}
+
+func (c Corner) String() string {
+	if c < NumCorners {
+		return cornerNames[c]
+	}
+	return "?"
+}
+
 type Edge uint8
 
 const (
@@ -35,6 +44,15 @@ const (
 )
 
 const NumEdges = 12
+
+var edgeNames = [NumEdges]string{"UR", "UF", "UL", "UB", "DR", "DF", "DL", "DB", "FR", "FL", "BL", "BR"}
+
+func (e Edge) String() string {
+	if e < NumEdges {
+		return edgeNames[e]
+	}
+	return "?"
+}
 
 // CubieCube represents the cube at the cubie level.
 // CP: corner permutation — which corner is at each position.

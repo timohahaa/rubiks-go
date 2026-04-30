@@ -131,7 +131,11 @@ func (c *CubieCube) CornerPerm() uint16 {
 
 // SetCornerPerm sets the corner permutation from the coordinate.
 func (c *CubieCube) SetCornerPerm(coord uint16) {
-	corners := []Corner{0, 1, 2, 3, 4, 5, 6, 7}
+	var corners [8]Corner
+	for i := range 8 {
+		corners[i] = Corner(i)
+	}
+	n := 8
 	coeffs := [7]int{}
 	for i := 1; i < 8; i++ {
 		coeffs[i-1] = int(coord) % (i + 1)
@@ -140,7 +144,8 @@ func (c *CubieCube) SetCornerPerm(coord uint16) {
 	for i := 6; i >= 0; i-- {
 		idx := i + 1 - coeffs[i]
 		c.CP[i+1] = corners[idx]
-		corners = append(corners[:idx], corners[idx+1:]...)
+		copy(corners[idx:n-1], corners[idx+1:n])
+		n--
 	}
 	c.CP[0] = corners[0]
 }
@@ -164,17 +169,19 @@ func (c *CubieCube) Edge4() uint16 {
 
 // SetEdge4 sets the UD-slice edge permutation from the coordinate.
 func (c *CubieCube) SetEdge4(coord uint16) {
-	edges := []Edge{FR, FL, BL, BR}
+	edges := [4]Edge{FR, FL, BL, BR}
+	n := 4
 	coeffs := [3]int{}
 	for i := 1; i < 4; i++ {
 		coeffs[i-1] = int(coord) % (i + 1)
 		coord /= uint16(i + 1)
 	}
-	perm := [4]Edge{}
+	var perm [4]Edge
 	for i := 2; i >= 0; i-- {
 		idx := i + 1 - coeffs[i]
 		perm[i+1] = edges[idx]
-		edges = append(edges[:idx], edges[idx+1:]...)
+		copy(edges[idx:n-1], edges[idx+1:n])
+		n--
 	}
 	perm[0] = edges[0]
 	copy(c.EP[8:], perm[:])
@@ -199,17 +206,19 @@ func (c *CubieCube) Edge8() uint16 {
 
 // SetEdge8 sets the non-UD-slice edge permutation from the coordinate.
 func (c *CubieCube) SetEdge8(coord uint16) {
-	edges := []Edge{UR, UF, UL, UB, DR, DF, DL, DB}
+	edges := [8]Edge{UR, UF, UL, UB, DR, DF, DL, DB}
+	n := 8
 	coeffs := [7]int{}
 	for i := 1; i < 8; i++ {
 		coeffs[i-1] = int(coord) % (i + 1)
 		coord /= uint16(i + 1)
 	}
-	perm := [8]Edge{}
+	var perm [8]Edge
 	for i := 6; i >= 0; i-- {
 		idx := i + 1 - coeffs[i]
 		perm[i+1] = edges[idx]
-		edges = append(edges[:idx], edges[idx+1:]...)
+		copy(edges[idx:n-1], edges[idx+1:n])
+		n--
 	}
 	perm[0] = edges[0]
 	copy(c.EP[:8], perm[:])

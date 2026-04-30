@@ -196,10 +196,7 @@ func TestSolveScrambles(t *testing.T) {
 		t.Skip("skipping integration tests in short mode")
 	}
 
-	solver, err := NewSolver(WithMaxMoves(25))
-	if err != nil {
-		t.Fatalf("NewSolver: %v", err)
-	}
+	solver := NewSolver(WithMaxMoves(25))
 
 	tests := []struct {
 		name  string

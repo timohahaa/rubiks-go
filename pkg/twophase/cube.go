@@ -124,14 +124,6 @@ func (fc FaceCube) ToCubieCube() (CubieCube, error) {
 		f3 := fc[facelets[(cc.CO[i]+2)%3]]
 		found := false
 		for j := range NumCorners {
-			cFacelets := cornerFacelets[j]
-			c1 := fc[cFacelets[0]]
-			c2 := fc[cFacelets[1]]
-			c3 := fc[cFacelets[2]]
-			_ = c1
-			_ = c2
-			_ = c3
-			// Match by the canonical colors of corner j
 			col1 := faceAtCenter(Corner(j), 0)
 			col2 := faceAtCenter(Corner(j), 1)
 			col3 := faceAtCenter(Corner(j), 2)

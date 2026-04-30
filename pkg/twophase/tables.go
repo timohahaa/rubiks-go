@@ -28,26 +28,24 @@ type Tables struct {
 var (
 	sharedTables     *Tables
 	sharedTablesOnce sync.Once
-	sharedTablesErr  error
 )
 
 // initTables returns shared tables, generating them on first call.
-func initTables() (*Tables, error) {
+func initTables() *Tables {
 	sharedTablesOnce.Do(func() {
 		sharedTables = &Tables{}
-		sharedTablesErr = sharedTables.generate()
+		sharedTables.generate()
 	})
-	return sharedTables, sharedTablesErr
+	return sharedTables
 }
 
 // Init pre-generates and caches all move and pruning tables.
 // Optional — tables are lazily initialized on first Solve() call.
-func Init() error {
-	_, err := initTables()
-	return err
+func Init() {
+	initTables()
 }
 
-func (t *Tables) generate() error {
+func (t *Tables) generate() {
 	t.generateTwistMove()
 	t.generateFlipMove()
 	t.generateUDSliceMove()
@@ -59,8 +57,6 @@ func (t *Tables) generate() error {
 	t.generateUDSliceFlipPrune()
 	t.generateEdge4CornerPrune()
 	t.generateEdge4Edge8Prune()
-
-	return nil
 }
 
 func (t *Tables) generateTwistMove() {
