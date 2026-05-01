@@ -114,6 +114,19 @@ func (c *CubieCube) MultiplyInto(dst *CubieCube, m *CubieCube) {
 	}
 }
 
+// Conjugate returns rot * c * rot^{-1}.
+func (c CubieCube) Conjugate(rot CubieCube) CubieCube {
+	return rot.Multiply(c).Multiply(rot.Inverse())
+}
+
+// ApplyMoves applies a sequence of moves to the cube and returns the result.
+func (c CubieCube) ApplyMoves(moves []Move) CubieCube {
+	for _, m := range moves {
+		c = c.Multiply(AllMoves[m])
+	}
+	return c
+}
+
 // Inverse returns the inverse of this cube permutation.
 func (c CubieCube) Inverse() CubieCube {
 	var inv CubieCube

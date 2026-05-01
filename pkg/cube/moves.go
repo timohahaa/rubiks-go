@@ -1,5 +1,7 @@
 package cube
 
+import "math/rand/v2"
+
 // Move represents one of the 18 possible face moves.
 // Encoding: face*3 + power, where power is 0=90°, 1=180°, 2=270° (inverse).
 type Move uint8
@@ -77,6 +79,12 @@ func (m Move) SameFace(other Move) bool {
 	return m.Face() == other.Face()
 }
 
+// AreOppositeFaces reports whether two face indices are on opposite sides
+// of the cube (U/D, R/L, F/B). Face ordering: U=0, R=1, F=2, D=3, L=4, B=5.
+func AreOppositeFaces(a, b int) bool {
+	return a-b == 3 || b-a == 3
+}
+
 // Phase2Moves are the allowed moves in phase 2: U, U2, U', D, D2, D', R2, F2, L2, B2.
 var Phase2Moves = [10]Move{
 	MoveU1, MoveU2, MoveU3,
@@ -137,6 +145,28 @@ var BaseMoves = [6]CubieCube{
 	baseMoveD,
 	baseMoveL,
 	baseMoveB,
+}
+
+// RandomScramble generates a random-move scramble of the given length
+// with WCA-style adjacency filtering: no consecutive same-face moves and
+// no redundant opposite-face sequences (e.g. R L R).
+func RandomScramble(length int) []Move {
+	moves := make([]Move, 0, length)
+	for len(moves) < length {
+		m := Move(rand.IntN(NumMoves))
+		if len(moves) > 0 {
+			prev := moves[len(moves)-1]
+			if prev.Face() == m.Face() {
+				continue
+			}
+			if len(moves) > 1 && moves[len(moves)-2].Face() == m.Face() &&
+				AreOppositeFaces(prev.Face(), m.Face()) {
+				continue
+			}
+		}
+		moves = append(moves, m)
+	}
+	return moves
 }
 
 // AllMoves contains all 18 move CubieCubes (U, U2, U', R, R2, R', ...).

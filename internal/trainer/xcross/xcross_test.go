@@ -6,19 +6,10 @@ import (
 	"github.com/timohahaa/rubiks-go/pkg/cube"
 )
 
-// verifySolution checks that applying scramble + rotation + solution yields
-// a solved cross and the correct F2L slot.
-func verifySolution(t *testing.T, scramble Scramble, sol cube.Solution) {
+// verifyCubeState checks that cc has a solved D-cross and the given F2L slot
+// (corner + edge) in the correct position with correct orientation.
+func verifyCubeState(t *testing.T, cc cube.CubieCube, slot Slot) {
 	t.Helper()
-	cc := cube.IdentityCube()
-	for _, m := range scramble.Moves {
-		cc = cc.Multiply(cube.AllMoves[m])
-	}
-	rotCube := rotationCubes[scramble.Rotation]
-	rotInv := rotCube.Inverse()
-	cc = rotCube.Multiply(cc).Multiply(rotInv)
-	cc = sol.Apply(cc)
-
 	for _, e := range crossEdgeTargets {
 		for i := range cube.NumEdges {
 			if cc.EP[i] == e {
@@ -33,7 +24,7 @@ func verifySolution(t *testing.T, scramble Scramble, sol cube.Solution) {
 		}
 	}
 
-	corner := scramble.Slot.slotCorner()
+	corner := slot.slotCorner()
 	for i := range cube.NumCorners {
 		if cc.CP[i] == corner {
 			if i != int(corner) {
@@ -46,7 +37,7 @@ func verifySolution(t *testing.T, scramble Scramble, sol cube.Solution) {
 		}
 	}
 
-	edge := scramble.Slot.slotEdge()
+	edge := slot.slotEdge()
 	for i := range cube.NumEdges {
 		if cc.EP[i] == edge {
 			if i != int(edge) {
@@ -58,6 +49,15 @@ func verifySolution(t *testing.T, scramble Scramble, sol cube.Solution) {
 			break
 		}
 	}
+}
+
+// verifySolution checks that applying scramble + rotation + solution yields
+// a solved cross and the correct F2L slot.
+func verifySolution(t *testing.T, scramble Scramble, sol cube.Solution) {
+	t.Helper()
+	cc := cube.IdentityCube().ApplyMoves(scramble.Moves).Conjugate(rotationCubes[scramble.Rotation])
+	cc = sol.Apply(cc)
+	verifyCubeState(t, cc, scramble.Slot)
 }
 
 func TestSolveVerifyCross(t *testing.T) {
@@ -245,10 +245,7 @@ func TestUserWorkflow(t *testing.T) {
 				t.Logf("Solution: %s (%d moves)", sol, sol.Len())
 
 				// 1. Apply standard scramble moves (body-fixed).
-				cc := cube.IdentityCube()
-				for _, m := range scramble.Moves {
-					cc = cc.Multiply(cube.AllMoves[m])
-				}
+				cc := cube.IdentityCube().ApplyMoves(scramble.Moves)
 				// 2. Apply remapped solution moves. The solver outputs moves
 				//    in the conjugated frame; remapping them is equivalent to
 				//    conjugating the solution: rot⁻¹ * sol * rot.
@@ -257,49 +254,8 @@ func TestUserWorkflow(t *testing.T) {
 					cc = cc.Multiply(cube.AllMoves[rm])
 				}
 				// 3. Conjugate to canonical frame and verify.
-				rotCube := rotationCubes[scramble.Rotation]
-				rotInv := rotCube.Inverse()
-				cc = rotCube.Multiply(cc).Multiply(rotInv)
-
-				for _, e := range crossEdgeTargets {
-					for i := range cube.NumEdges {
-						if cc.EP[i] == e {
-							if i != int(e) {
-								t.Errorf("cross edge %s at position %d, want %d", e, i, int(e))
-							}
-							if cc.EO[i] != 0 {
-								t.Errorf("cross edge %s has orientation %d, want 0", e, cc.EO[i])
-							}
-							break
-						}
-					}
-				}
-
-				corner := scramble.Slot.slotCorner()
-				for i := range cube.NumCorners {
-					if cc.CP[i] == corner {
-						if i != int(corner) {
-							t.Errorf("F2L corner %s at position %d, want %d", corner, i, int(corner))
-						}
-						if cc.CO[i] != 0 {
-							t.Errorf("F2L corner %s has orientation %d, want 0", corner, cc.CO[i])
-						}
-						break
-					}
-				}
-
-				edge := scramble.Slot.slotEdge()
-				for i := range cube.NumEdges {
-					if cc.EP[i] == edge {
-						if i != int(edge) {
-							t.Errorf("F2L edge %s at position %d, want %d", edge, i, int(edge))
-						}
-						if cc.EO[i] != 0 {
-							t.Errorf("F2L edge %s has orientation %d, want 0", edge, cc.EO[i])
-						}
-						break
-					}
-				}
+				cc = cc.Conjugate(rotationCubes[scramble.Rotation])
+				verifyCubeState(t, cc, scramble.Slot)
 			})
 		}
 	}

@@ -69,7 +69,10 @@ func (t *Trainer) pickSlot() Slot {
 	return Slot(rand.IntN(NumSlots))
 }
 
-const scrambleLen = 20
+const (
+	scrambleLen         = 20
+	maxScrambleAttempts = 100_000
+)
 
 // GenerateScramble produces a random scramble whose optimal xcross
 // solution length falls within the configured [minLen, maxLen] range.
@@ -79,8 +82,8 @@ func (t *Trainer) GenerateScramble() (Scramble, error) {
 	pt := ensurePruneTable(tables)
 	slot := t.pickSlot()
 
-	for {
-		moves := randomScramble(scrambleLen)
+	for range maxScrambleAttempts {
+		moves := cube.RandomScramble(scrambleLen)
 		cc := applyScramble(moves, t.rotation)
 		cc = conjugateForSlot(cc, slot)
 
@@ -99,6 +102,7 @@ func (t *Trainer) GenerateScramble() (Scramble, error) {
 			Rotation: t.rotation,
 		}, nil
 	}
+	return Scramble{}, fmt.Errorf("xcross: no suitable scramble found after %d attempts", maxScrambleAttempts)
 }
 
 // Solve finds optimal xcross solutions for the given scramble.
@@ -133,13 +137,7 @@ func (t *Trainer) Solve(scramble Scramble) ([]cube.Solution, error) {
 
 // applyScramble applies the scramble moves and rotation to an identity cube.
 func applyScramble(moves []cube.Move, rot Rotation) cube.CubieCube {
-	cc := cube.IdentityCube()
-	for _, m := range moves {
-		cc = cc.Multiply(cube.AllMoves[m])
-	}
-	rotCube := rotationCubes[rot]
-	rotInv := rotCube.Inverse()
-	return rotCube.Multiply(cc).Multiply(rotInv)
+	return cube.IdentityCube().ApplyMoves(moves).Conjugate(rotationCubes[rot])
 }
 
 // conjugateForSlot applies y-rotation conjugation so the target slot
@@ -150,26 +148,6 @@ func conjugateForSlot(cc cube.CubieCube, slot Slot) cube.CubieCube {
 		return cc
 	}
 	return yPowInv[k].Multiply(cc).Multiply(yPow[k])
-}
-
-// randomScramble generates a random-move scramble with adjacency filtering.
-func randomScramble(length int) []cube.Move {
-	moves := make([]cube.Move, 0, length)
-	for len(moves) < length {
-		m := cube.Move(rand.IntN(cube.NumMoves))
-		if len(moves) > 0 {
-			prev := moves[len(moves)-1]
-			if prev.Face() == m.Face() {
-				continue
-			}
-			if len(moves) > 1 && moves[len(moves)-2].Face() == m.Face() &&
-				(prev.Face() == m.Face()+3 || prev.Face()+3 == m.Face()) {
-				continue
-			}
-		}
-		moves = append(moves, m)
-	}
-	return moves
 }
 
 // Package-level lazy initialization of shared tables.

@@ -24,10 +24,7 @@ func (s Solution) Len() int {
 
 // Apply applies the solution moves to a CubieCube and returns the result.
 func (s Solution) Apply(cc CubieCube) CubieCube {
-	for _, m := range s.Moves {
-		cc = cc.Multiply(AllMoves[m])
-	}
-	return cc
+	return cc.ApplyMoves(s.Moves)
 }
 
 // Inverse returns the inverse solution (applied in reverse undoes the original).

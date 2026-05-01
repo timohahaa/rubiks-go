@@ -27,10 +27,36 @@ func buildPruneTable(mt *moveTables, solvedXE int, solvedCorner int) pruneTable 
 	count := 1
 	depth := uint8(0)
 
+	// Phase 1: frontier queue -- efficient while the frontier is small.
+	frontier := []int32{int32(startIdx)}
+	for count < size && len(frontier) > 0 && count < size/2 {
+		var next []int32
+		for _, idx := range frontier {
+			xe := int(idx) / 24
+			corner := int(idx) % 24
+			for m := range cube.NumMoves {
+				newXE := int(mt.XcrossEdges[xe*cube.NumMoves+m])
+				newCorner := int(mt.Corner[corner][m])
+				nIdx := newXE*24 + newCorner
+				if pt.data[nIdx] == pruneEmpty {
+					pt.data[nIdx] = depth + 1
+					next = append(next, int32(nIdx))
+				}
+			}
+		}
+		if len(next) == 0 {
+			break
+		}
+		count += len(next)
+		depth++
+		frontier = next
+	}
+
+	// Phase 2: full scan -- cache-friendly when most entries are filled.
 	for count < size {
 		found := 0
 		for i := range size {
-			if pt.data[i] != depth {
+			if pt.data[i] != pruneEmpty {
 				continue
 			}
 			xe := i / 24
@@ -38,10 +64,10 @@ func buildPruneTable(mt *moveTables, solvedXE int, solvedCorner int) pruneTable 
 			for m := range cube.NumMoves {
 				newXE := int(mt.XcrossEdges[xe*cube.NumMoves+m])
 				newCorner := int(mt.Corner[corner][m])
-				idx := newXE*24 + newCorner
-				if pt.data[idx] == pruneEmpty {
-					pt.data[idx] = depth + 1
+				if pt.data[newXE*24+newCorner] == depth {
+					pt.data[i] = depth + 1
 					found++
+					break
 				}
 			}
 		}

@@ -38,7 +38,10 @@ func (mt *moveTables) generateXcrossEdges() {
 }
 
 func (mt *moveTables) generateCorner() {
-	target := cube.DFR
+	// The table is invariant to the choice of target corner (the coordinate
+	// depends on position and orientation, not piece identity), but we use
+	// the canonical slot's corner for consistency with the rest of the solver.
+	target := canonicalSlot.slotCorner()
 	for i := range 24 {
 		cc := cube.IdentityCube()
 		setSingleCorner(&cc, i, target)
