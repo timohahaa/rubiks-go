@@ -8,13 +8,6 @@ import (
 	"github.com/timohahaa/rubiks-go/pkg/cube"
 )
 
-func TestIdentityCubeIsValid(t *testing.T) {
-	c := cube.IdentityCube()
-	if err := c.Verify(); err != nil {
-		t.Fatalf("identity cube should be valid: %v", err)
-	}
-}
-
 func TestCoordinateRoundtrips(t *testing.T) {
 	tests := []struct {
 		name string
@@ -47,128 +40,6 @@ func TestCoordinateRoundtrips(t *testing.T) {
 				t.Fatalf("Set(%d) -> Get() = %d (last valid index)", last, got)
 			}
 		})
-	}
-}
-
-func TestMultiplyIdentity(t *testing.T) {
-	id := cube.IdentityCube()
-	result := id.Multiply(id)
-	if result != id {
-		t.Fatal("identity * identity should be identity")
-	}
-}
-
-func TestInverse(t *testing.T) {
-	c := cube.IdentityCube()
-	c = c.Multiply(cube.AllMoves[cube.MoveR1])
-	c = c.Multiply(cube.AllMoves[cube.MoveU1])
-
-	inv := c.Inverse()
-	result := c.Multiply(inv)
-	id := cube.IdentityCube()
-	if result != id {
-		t.Fatal("c * c^-1 should be identity")
-	}
-}
-
-func TestParseFaceCube(t *testing.T) {
-	solved := "UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB"
-	fc, err := cube.ParseFaceCube(solved)
-	if err != nil {
-		t.Fatalf("parsing solved cube: %v", err)
-	}
-	if err := fc.Validate(); err != nil {
-		t.Fatalf("solved cube should be valid: %v", err)
-	}
-	if fc.String() != solved {
-		t.Fatalf("String() = %q, want %q", fc.String(), solved)
-	}
-}
-
-func TestToCubieCubeSolved(t *testing.T) {
-	solved := "UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB"
-	fc, err := cube.ParseFaceCube(solved)
-	if err != nil {
-		t.Fatal(err)
-	}
-	cc, err := fc.ToCubieCube()
-	if err != nil {
-		t.Fatalf("ToCubieCube: %v", err)
-	}
-	id := cube.IdentityCube()
-	if cc != id {
-		t.Fatal("solved facelet string should produce identity CubieCube")
-	}
-}
-
-func TestMoveInverse(t *testing.T) {
-	tests := []struct {
-		move cube.Move
-		want cube.Move
-	}{
-		{cube.MoveU1, cube.MoveU3},
-		{cube.MoveU2, cube.MoveU2},
-		{cube.MoveU3, cube.MoveU1},
-		{cube.MoveR1, cube.MoveR3},
-		{cube.MoveF2, cube.MoveF2},
-	}
-	for _, tt := range tests {
-		got := tt.move.Inverse()
-		if got != tt.want {
-			t.Errorf("%s.Inverse() = %s, want %s", tt.move, got, tt.want)
-		}
-	}
-}
-
-func TestMoveFaceAndPower(t *testing.T) {
-	if cube.MoveR2.Face() != 1 {
-		t.Errorf("MoveR2.Face() = %d, want 1", cube.MoveR2.Face())
-	}
-	if cube.MoveR2.Power() != 2 {
-		t.Errorf("MoveR2.Power() = %d, want 2", cube.MoveR2.Power())
-	}
-	if !cube.MoveU1.SameFace(cube.MoveU3) {
-		t.Error("U and U' should be same face")
-	}
-	if cube.MoveU1.SameFace(cube.MoveR1) {
-		t.Error("U and R should not be same face")
-	}
-}
-
-func TestMoveIsPhase2(t *testing.T) {
-	phase2 := []cube.Move{cube.MoveU1, cube.MoveU2, cube.MoveU3, cube.MoveD1, cube.MoveD2, cube.MoveD3, cube.MoveR2, cube.MoveF2, cube.MoveL2, cube.MoveB2}
-	for _, m := range phase2 {
-		if !m.IsPhase2() {
-			t.Errorf("%s should be phase 2", m)
-		}
-	}
-	notPhase2 := []cube.Move{cube.MoveR1, cube.MoveR3, cube.MoveF1, cube.MoveF3, cube.MoveL1, cube.MoveL3, cube.MoveB1, cube.MoveB3}
-	for _, m := range notPhase2 {
-		if m.IsPhase2() {
-			t.Errorf("%s should not be phase 2", m)
-		}
-	}
-}
-
-func TestSolutionString(t *testing.T) {
-	sol := cube.Solution{Moves: []cube.Move{cube.MoveR1, cube.MoveU2, cube.MoveF3}}
-	want := "R U2 F'"
-	if got := sol.String(); got != want {
-		t.Errorf("Solution.String() = %q, want %q", got, want)
-	}
-}
-
-func TestSolutionInverse(t *testing.T) {
-	sol := cube.Solution{Moves: []cube.Move{cube.MoveR1, cube.MoveU2, cube.MoveF3}}
-	inv := sol.Inverse()
-	want := cube.Solution{Moves: []cube.Move{cube.MoveF1, cube.MoveU2, cube.MoveR3}}
-	if inv.Len() != want.Len() {
-		t.Fatalf("inverse len = %d, want %d", inv.Len(), want.Len())
-	}
-	for i := range inv.Moves {
-		if inv.Moves[i] != want.Moves[i] {
-			t.Errorf("inverse[%d] = %s, want %s", i, inv.Moves[i], want.Moves[i])
-		}
 	}
 }
 
@@ -304,18 +175,3 @@ func BenchmarkSolve(b *testing.B) {
 	}
 }
 
-func FuzzParseFaceCube(f *testing.F) {
-	f.Add("UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB")
-	f.Add("")
-	f.Add("XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX")
-	f.Add("UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBA")
-	f.Add("short")
-
-	f.Fuzz(func(t *testing.T, s string) {
-		fc, err := cube.ParseFaceCube(s)
-		if err != nil {
-			return
-		}
-		_ = fc.Validate()
-	})
-}

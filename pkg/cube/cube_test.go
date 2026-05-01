@@ -596,3 +596,19 @@ func TestSolutionApplyAndInverse(t *testing.T) {
 		t.Fatal("sol.Inverse().Apply(scrambled) should give identity")
 	}
 }
+
+func FuzzParseFaceCube(f *testing.F) {
+	f.Add("UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB")
+	f.Add("")
+	f.Add("XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX")
+	f.Add("UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBA")
+	f.Add("short")
+
+	f.Fuzz(func(t *testing.T, s string) {
+		fc, err := ParseFaceCube(s)
+		if err != nil {
+			return
+		}
+		_ = fc.Validate()
+	})
+}
