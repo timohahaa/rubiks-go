@@ -1,9 +1,10 @@
 package xcross
 
 const (
-	defaultMinLen  = 3
-	defaultMaxLen  = 8
-	absoluteMaxLen = 10
+	defaultMinLen      = 3
+	defaultMaxLen      = 8
+	absoluteMaxLen     = 10
+	defaultMaxSolCount = 10
 )
 
 // Option configures a Trainer.
@@ -22,7 +23,7 @@ func WithRotation(r Rotation) Option {
 }
 
 // WithMinLength sets the minimum xcross solution length (inclusive).
-// Default: 4. Must be >= 1.
+// Default: 3. Must be >= 1.
 func WithMinLength(n int) Option {
 	return func(t *Trainer) { t.minLen = n }
 }
@@ -31,4 +32,10 @@ func WithMinLength(n int) Option {
 // Default: 8. Must be <= 10.
 func WithMaxLength(n int) Option {
 	return func(t *Trainer) { t.maxLen = n }
+}
+
+// WithMaxSolutions sets the maximum number of solutions returned by Solve.
+// Default: 10. Must be >= 1.
+func WithMaxSolutions(n int) Option {
+	return func(t *Trainer) { t.maxSolutions = n }
 }

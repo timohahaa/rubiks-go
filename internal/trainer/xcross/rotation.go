@@ -1,5 +1,7 @@
 package xcross
 
+import "github.com/timohahaa/rubiks-go/pkg/cube"
+
 // Rotation specifies the cube orientation, determining which face the cross
 // is solved on. The solver always works in the canonical D-cross frame;
 // the rotation string is prepended to the solution output.
@@ -26,4 +28,19 @@ func (r Rotation) String() string {
 		return rotationNames[r]
 	}
 	return "?"
+}
+
+// rotationCubes maps each Rotation to its CubieCube representation.
+// Used to conjugate the scrambled state into the D-cross frame:
+//
+//	solver_input = scrambled.Multiply(rotationCubes[rotation])
+var rotationCubes [numRotations]cube.CubieCube
+
+func init() {
+	rotationCubes[RotNone] = cube.IdentityCube()
+	rotationCubes[RotZ2] = cube.RotZ2
+	rotationCubes[RotX] = cube.RotX
+	rotationCubes[RotXPrime] = cube.RotXPrime
+	rotationCubes[RotZ] = cube.RotZ
+	rotationCubes[RotZPrime] = cube.RotZPrime
 }
