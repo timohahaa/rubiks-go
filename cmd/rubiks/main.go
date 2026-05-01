@@ -1,35 +1,43 @@
 package main
 
 import (
-	"context"
 	"fmt"
 	"os"
-	"time"
 
-	"github.com/timohahaa/rubiks-go/pkg/twophase"
+	"github.com/timohahaa/rubiks-go/internal/trainer/xcross"
 )
 
 func main() {
-	if len(os.Args) < 2 {
-		fmt.Fprintf(os.Stderr, "Usage: rubiks <54-char facelet string>\n")
-		fmt.Fprintf(os.Stderr, "Example: rubiks UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB\n")
+	trainer, err := xcross.New(
+		xcross.WithSlot(xcross.SlotFR),
+		xcross.WithRotation(xcross.RotZ2),
+		xcross.WithMinLength(4),
+		xcross.WithMaxLength(8),
+	)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error creating trainer: %v\n", err)
 		os.Exit(1)
 	}
 
-	facelets := os.Args[1]
+	fmt.Println("Generating scramble...")
+	scramble, err := trainer.GenerateScramble()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error generating scramble: %v\n", err)
+		os.Exit(1)
+	}
 
-	fmt.Println("Initializing solver...")
-	solver := twophase.NewSolver(twophase.WithMaxMoves(21))
-
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
+	fmt.Printf("Scramble: %s\n", scramble)
+	fmt.Printf("Slot: %s\n", scramble.Slot)
 
 	fmt.Println("Solving...")
-	solution, err := solver.Solve(ctx, facelets)
+	solutions, err := trainer.Solve(scramble)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+		fmt.Fprintf(os.Stderr, "Error solving: %v\n", err)
 		os.Exit(1)
 	}
 
-	fmt.Printf("Solution (%d moves): %s\n", solution.Len(), solution)
+	fmt.Printf("Found %d solution(s):\n", len(solutions))
+	for i, sol := range solutions {
+		fmt.Printf("  %d. (%d moves) %s\n", i+1, sol.Len(), sol)
+	}
 }

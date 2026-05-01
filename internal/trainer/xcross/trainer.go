@@ -137,7 +137,9 @@ func applyScramble(moves []cube.Move, rot Rotation) cube.CubieCube {
 	for _, m := range moves {
 		cc = cc.Multiply(cube.AllMoves[m])
 	}
-	return cc.Multiply(rotationCubes[rot])
+	rotCube := rotationCubes[rot]
+	rotInv := rotCube.Inverse()
+	return rotCube.Multiply(cc).Multiply(rotInv)
 }
 
 // conjugateForSlot applies y-rotation conjugation so the target slot

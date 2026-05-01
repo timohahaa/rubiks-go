@@ -13,8 +13,8 @@ type Rotation int
 const (
 	RotNone   Rotation = iota // D-face cross (Yellow). No rotation prefix.
 	RotZ2                     // U-face cross (White). z2 flips U→D, keeps F=Green.
-	RotX                      // B-face cross (Blue). x brings B→D.
-	RotXPrime                 // F-face cross (Green). x' brings F→D.
+	RotX                      // F-face cross (Green). x brings F→D.
+	RotXPrime                 // B-face cross (Blue). x' brings B→D.
 	RotZ                      // R-face cross (Red). z brings R→D.
 	RotZPrime                 // L-face cross (Orange). z' brings L→D.
 )
@@ -35,6 +35,29 @@ func (r Rotation) String() string {
 //
 //	solver_input = scrambled.Multiply(rotationCubes[rotation])
 var rotationCubes [numRotations]cube.CubieCube
+
+// rotationFaceRemap maps standard-frame face indices to the rotated frame
+// for each Rotation. Used to convert scramble notation so the user can apply
+// moves after physically rotating the cube.
+// Face order: U=0, R=1, F=2, D=3, L=4, B=5.
+var rotationFaceRemap = [numRotations][6]int{
+	{0, 1, 2, 3, 4, 5}, // RotNone:  identity
+	{3, 4, 2, 0, 1, 5}, // RotZ2:    U↔D, R↔L
+	{2, 1, 3, 5, 4, 0}, // RotX:     U→F→D→B→U
+	{5, 1, 0, 2, 4, 3}, // RotXPrime:U→B→D→F→U
+	{1, 3, 2, 4, 0, 5}, // RotZ:     U→R→D→L→U
+	{4, 0, 2, 1, 3, 5}, // RotZPrime:U→L→D→R→U
+}
+
+// remapMove converts a move from standard frame to the rotated frame.
+func remapMove(m cube.Move, rot Rotation) cube.Move {
+	if rot == RotNone {
+		return m
+	}
+	face := m.Face()
+	power := int(m) - face*3
+	return cube.Move(rotationFaceRemap[rot][face]*3 + power)
+}
 
 func init() {
 	rotationCubes[RotNone] = cube.IdentityCube()
