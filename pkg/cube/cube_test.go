@@ -212,6 +212,55 @@ func TestYFaceRemapCycles(t *testing.T) {
 	}
 }
 
+func TestRemapMoveConsistency(t *testing.T) {
+	yPowers := [4]CubieCube{
+		IdentityCube(),
+		RotY,
+		RotY.Multiply(RotY),
+		RotY.Multiply(RotY).Multiply(RotY),
+	}
+	for power := range 4 {
+		for m := Move(0); m < NumMoves; m++ {
+			got := RemapMove(m, yPowers[power])
+			want := RemapMoveByY(m, power)
+			if got != want {
+				t.Errorf("RemapMove(%s, y^%d) = %s, RemapMoveByY = %s", m, power, got, want)
+			}
+		}
+	}
+}
+
+func TestRemapMoveAllRotations(t *testing.T) {
+	rotations := []struct {
+		name string
+		rot  CubieCube
+	}{
+		{"x", RotX},
+		{"x'", RotXPrime},
+		{"x2", RotX2},
+		{"y", RotY},
+		{"y'", RotYPrime},
+		{"y2", RotY2},
+		{"z", RotZ},
+		{"z'", RotZPrime},
+		{"z2", RotZ2},
+	}
+	for _, tc := range rotations {
+		t.Run(tc.name, func(t *testing.T) {
+			for m := Move(0); m < NumMoves; m++ {
+				rm := RemapMove(m, tc.rot)
+				// Verify: rot * M * rot^{-1} = M_remapped
+				rotInv := tc.rot.Inverse()
+				conj := tc.rot.Multiply(AllMoves[m]).Multiply(rotInv)
+				direct := AllMoves[rm]
+				if conj != direct {
+					t.Errorf("RemapMove(%s, %s) = %s, but conjugation disagrees", m, tc.name, rm)
+				}
+			}
+		})
+	}
+}
+
 // ---------------------------------------------------------------------------
 // CubieCube algebra tests
 // ---------------------------------------------------------------------------

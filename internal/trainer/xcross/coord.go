@@ -7,6 +7,10 @@ import "github.com/timohahaa/rubiks-go/pkg/cube"
 // P(12,5) = 95040, 2^5 = 32, total = 3,041,280.
 const NumXcrossEdges = 95040 * 32 // 3041280
 
+// NumCornerCoords is the number of possible (position, orientation) values
+// for a single tracked corner: 8 positions * 3 orientations = 24.
+const NumCornerCoords = cube.NumCorners * 3
+
 // The 4 D-layer cross edges. Used by tests for solution verification.
 var crossEdgeTargets = [4]cube.Edge{cube.DR, cube.DF, cube.DL, cube.DB}
 

@@ -250,7 +250,7 @@ func TestUserWorkflow(t *testing.T) {
 				//    in the conjugated frame; remapping them is equivalent to
 				//    conjugating the solution: rot⁻¹ * sol * rot.
 				for _, m := range sol.Moves {
-					rm := remapMove(m, scramble.Rotation)
+					rm := cube.RemapMove(m, rotationCubes[scramble.Rotation].Inverse())
 					cc = cc.Multiply(cube.AllMoves[rm])
 				}
 				// 3. Conjugate to canonical frame and verify.

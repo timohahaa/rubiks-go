@@ -21,7 +21,7 @@ func (s Scramble) String() string {
 		parts = append(parts, s.Rotation.String())
 	}
 	for _, m := range s.Moves {
-		parts = append(parts, remapMove(m, s.Rotation).String())
+		parts = append(parts, cube.RemapMove(m, rotationCubes[s.Rotation].Inverse()).String())
 	}
 	return strings.Join(parts, " ")
 }

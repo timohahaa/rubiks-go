@@ -59,6 +59,9 @@ var yFaceRemap = [4][6]int{
 // The result is the move in the original (un-rotated) frame that
 // corresponds to applying m in the y^power-rotated frame.
 // power must be in [0, 3]; values outside this range are taken mod 4.
+//
+// This is an optimized version of RemapMove for y-rotations, using a
+// precomputed table. Use RemapMove for arbitrary rotations.
 func RemapMoveByY(m Move, power int) Move {
 	power = ((power % 4) + 4) % 4
 	if power == 0 {
@@ -68,4 +71,26 @@ func RemapMoveByY(m Move, power int) Move {
 	p := int(m) - face*3
 	newFace := yFaceRemap[power][face]
 	return Move(newFace*3 + p)
+}
+
+// RemapMove remaps a face move through an arbitrary whole-cube rotation.
+// Given rotation R, it converts move m from the standard frame to the
+// rotated frame: R * M_face * R^{-1}. This matches the semantics of
+// RemapMoveByY.
+func RemapMove(m Move, rotation CubieCube) Move {
+	face := m.Face()
+	p := int(m) - face*3
+	newFace := remapFace(face, rotation)
+	return Move(newFace*3 + p)
+}
+
+func remapFace(face int, rotation CubieCube) int {
+	rotInv := rotation.Inverse()
+	conj := rotation.Multiply(BaseMoves[face]).Multiply(rotInv)
+	for f2 := range 6 {
+		if conj.CP == BaseMoves[f2].CP {
+			return f2
+		}
+	}
+	return face
 }

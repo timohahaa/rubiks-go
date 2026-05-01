@@ -8,7 +8,7 @@ import (
 
 type moveTables struct {
 	XcrossEdges []uint32 // flat [NumXcrossEdges * NumMoves]
-	Corner      [24][cube.NumMoves]uint8
+	Corner      [NumCornerCoords][cube.NumMoves]uint8
 }
 
 func (mt *moveTables) generate() {
@@ -42,7 +42,7 @@ func (mt *moveTables) generateCorner() {
 	// depends on position and orientation, not piece identity), but we use
 	// the canonical slot's corner for consistency with the rest of the solver.
 	target := canonicalSlot.slotCorner()
-	for i := range 24 {
+	for i := range NumCornerCoords {
 		cc := cube.IdentityCube()
 		setSingleCorner(&cc, i, target)
 		var tmp cube.CubieCube

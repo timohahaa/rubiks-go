@@ -35,7 +35,7 @@ func newSearchState(mt *moveTables, pt *pruneTable, xe int, corner int) *searchS
 }
 
 func (st *searchState) pruneLookup(n int) uint8 {
-	return st.pt.data[int(st.xeAt[n])*24+int(st.cornerAt[n])]
+	return st.pt.data[int(st.xeAt[n])*NumCornerCoords+int(st.cornerAt[n])]
 }
 
 // solve runs IDA* and collects up to maxSolutions solutions
