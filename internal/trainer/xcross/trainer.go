@@ -84,11 +84,10 @@ func (t *Trainer) GenerateScramble() (Scramble, error) {
 		cc := applyScramble(moves, t.rotation)
 		cc = conjugateForSlot(cc, slot)
 
-		ce := crossEdgesCoord(&cc)
+		xe := xcrossEdgesCoord(&cc)
 		corner := singleCornerCoord(&cc, canonicalSlot.slotCorner())
-		edge := singleEdgeCoord(&cc, canonicalSlot.slotEdge())
 
-		st := newSearchState(tables, pt, ce, corner, edge)
+		st := newSearchState(tables, pt, xe, corner)
 		sols, ok := st.solve(t.maxLen, 1)
 		if !ok || sols[0].Len() < t.minLen {
 			continue
@@ -111,11 +110,10 @@ func (t *Trainer) Solve(scramble Scramble) ([]cube.Solution, error) {
 	cc := applyScramble(scramble.Moves, scramble.Rotation)
 	cc = conjugateForSlot(cc, scramble.Slot)
 
-	ce := crossEdgesCoord(&cc)
+	xe := xcrossEdgesCoord(&cc)
 	corner := singleCornerCoord(&cc, canonicalSlot.slotCorner())
-	edge := singleEdgeCoord(&cc, canonicalSlot.slotEdge())
 
-	st := newSearchState(tables, pt, ce, corner, edge)
+	st := newSearchState(tables, pt, xe, corner)
 	sols, ok := st.solve(t.maxLen, t.maxSolutions)
 	if !ok {
 		return nil, errors.New("xcross: no solution found within maxLen")
@@ -193,7 +191,7 @@ func ensureTables() *moveTables {
 func ensurePruneTable(mt *moveTables) *pruneTable {
 	sharedPTOnce.Do(func() {
 		sc := canonicalSolved
-		pt := buildPruneTable(mt, sc.CrossEdges, sc.Corner)
+		pt := buildPruneTable(mt, sc.XcrossEdges, sc.Corner)
 		sharedPT = &pt
 	})
 	return sharedPT
