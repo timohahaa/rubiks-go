@@ -133,6 +133,7 @@ func init() {
 
 // lehmerPartial computes the Lehmer code index for a partial permutation.
 // positions is a list of k chosen positions from n total.
+// NOTE: internally uses a [cube.NumEdges]bool array, so n must be <= cube.NumEdges (12).
 func lehmerPartial(positions []int, n int) int {
 	k := len(positions)
 	idx := 0
@@ -151,6 +152,7 @@ func lehmerPartial(positions []int, n int) int {
 }
 
 // inverseLehmerPartial decodes a Lehmer code index back to positions.
+// NOTE: internally uses a [cube.NumEdges]bool array, so n must be <= cube.NumEdges (12).
 func inverseLehmerPartial(idx, k, n int) []int {
 	positions := make([]int, k)
 

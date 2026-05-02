@@ -212,7 +212,7 @@ func (st *searchState) phase1Search(ctx context.Context, n, depth int) int {
 	for face := range 6 {
 		if n > 0 {
 			prev := st.axis[n-1]
-			if prev == face || prev == face+3 {
+			if prev == face || cube.AreOppositeFaces(prev, face) {
 				continue
 			}
 		}
@@ -272,7 +272,7 @@ func (st *searchState) phase2Search(n, depth int) int {
 	for face := range 6 {
 		if n > 0 {
 			prev := st.axis[n-1]
-			if prev == face || prev == face+3 {
+			if prev == face || cube.AreOppositeFaces(prev, face) {
 				continue
 			}
 		}

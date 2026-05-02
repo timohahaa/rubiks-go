@@ -69,7 +69,7 @@ func (st *searchState) search(n, remaining int) bool {
 	for face := range 6 {
 		if n > 0 {
 			prev := st.moves[n-1].Face()
-			if prev == face || prev == face+3 {
+			if prev == face || cube.AreOppositeFaces(prev, face) {
 				continue
 			}
 		}

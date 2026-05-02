@@ -9,8 +9,23 @@ import (
 	"github.com/timohahaa/rubiks-go/pkg/cube"
 )
 
+var (
+	ErrMinLength    = errors.New("xcross: minLen must be >= 1")
+	ErrMaxLength    = fmt.Errorf("xcross: maxLen must be <= %d", absoluteMaxLen)
+	ErrMinExceedsMax = errors.New("xcross: minLen must be <= maxLen")
+	ErrMaxSolutions = errors.New("xcross: maxSolutions must be >= 1")
+	ErrInvalidSlot  = errors.New("xcross: invalid slot")
+	ErrInvalidRot   = errors.New("xcross: invalid rotation")
+	ErrNoScramble   = fmt.Errorf("xcross: no suitable scramble found after %d attempts", maxScrambleAttempts)
+	ErrNoSolution   = errors.New("xcross: no solution found within maxLen")
+)
+
 // Trainer generates and solves xcross scrambles:
 // cross (4 D-layer edges) + one F2L corner-edge pair.
+//
+// The first call to GenerateScramble or Solve lazily builds shared
+// move tables (~219 MB) and a pruning table (~70 MB), totalling ~290 MB
+// of heap. Subsequent calls reuse the same tables.
 type Trainer struct {
 	slot         *Slot // nil → random slot each GenerateScramble call
 	rotation     Rotation
@@ -39,25 +54,25 @@ func New(opts ...Option) (*Trainer, error) {
 
 func (t *Trainer) validate() error {
 	if t.minLen < 1 {
-		return errors.New("xcross: minLen must be >= 1")
+		return ErrMinLength
 	}
 	if t.maxLen > absoluteMaxLen {
-		return fmt.Errorf("xcross: maxLen must be <= %d", absoluteMaxLen)
+		return ErrMaxLength
 	}
 	if t.minLen > t.maxLen {
-		return fmt.Errorf("xcross: minLen (%d) must be <= maxLen (%d)", t.minLen, t.maxLen)
+		return ErrMinExceedsMax
 	}
 	if t.slot != nil {
 		s := *t.slot
 		if s < 0 || int(s) >= NumSlots {
-			return fmt.Errorf("xcross: invalid slot %d", s)
+			return ErrInvalidSlot
 		}
 	}
 	if t.rotation < RotNone || int(t.rotation) >= numRotations {
-		return fmt.Errorf("xcross: invalid rotation %d", t.rotation)
+		return ErrInvalidRot
 	}
 	if t.maxSolutions < 1 {
-		return errors.New("xcross: maxSolutions must be >= 1")
+		return ErrMaxSolutions
 	}
 	return nil
 }
@@ -78,8 +93,7 @@ const (
 // solution length falls within the configured [minLen, maxLen] range.
 // Use Solve to obtain solution(s) for the returned scramble.
 func (t *Trainer) GenerateScramble() (Scramble, error) {
-	tables := ensureTables()
-	pt := ensurePruneTable(tables)
+	tables, pt := ensureAllTables()
 	slot := t.pickSlot()
 
 	for range maxScrambleAttempts {
@@ -102,14 +116,13 @@ func (t *Trainer) GenerateScramble() (Scramble, error) {
 			Rotation: t.rotation,
 		}, nil
 	}
-	return Scramble{}, fmt.Errorf("xcross: no suitable scramble found after %d attempts", maxScrambleAttempts)
+	return Scramble{}, ErrNoScramble
 }
 
 // Solve finds optimal xcross solutions for the given scramble.
 // Returns up to maxSolutions solutions, shortest first.
 func (t *Trainer) Solve(scramble Scramble) ([]cube.Solution, error) {
-	tables := ensureTables()
-	pt := ensurePruneTable(tables)
+	tables, pt := ensureAllTables()
 
 	cc := applyScramble(scramble.Moves, scramble.Rotation)
 	cc = conjugateForSlot(cc, scramble.Slot)
@@ -120,7 +133,7 @@ func (t *Trainer) Solve(scramble Scramble) ([]cube.Solution, error) {
 	st := newSearchState(tables, pt, xe, corner)
 	sols, ok := st.solve(t.maxLen, t.maxSolutions)
 	if !ok {
-		return nil, errors.New("xcross: no solution found within maxLen")
+		return nil, ErrNoSolution
 	}
 
 	k := scramble.Slot.yPower()
@@ -153,26 +166,18 @@ func conjugateForSlot(cc cube.CubieCube, slot Slot) cube.CubieCube {
 // Package-level lazy initialization of shared tables.
 
 var (
-	sharedMT     *moveTables
-	sharedMTOnce sync.Once
-
-	sharedPT     *pruneTable
-	sharedPTOnce sync.Once
+	sharedMT   *moveTables
+	sharedPT   *pruneTable
+	sharedOnce sync.Once
 )
 
-func ensureTables() *moveTables {
-	sharedMTOnce.Do(func() {
+func ensureAllTables() (*moveTables, *pruneTable) {
+	sharedOnce.Do(func() {
 		sharedMT = &moveTables{}
 		sharedMT.generate()
-	})
-	return sharedMT
-}
-
-func ensurePruneTable(mt *moveTables) *pruneTable {
-	sharedPTOnce.Do(func() {
 		sc := canonicalSolved
-		pt := buildPruneTable(mt, sc.XcrossEdges, sc.Corner)
+		pt := buildPruneTable(sharedMT, sc.XcrossEdges, sc.Corner)
 		sharedPT = &pt
 	})
-	return sharedPT
+	return sharedMT, sharedPT
 }
