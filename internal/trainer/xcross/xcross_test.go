@@ -261,25 +261,3 @@ func TestUserWorkflow(t *testing.T) {
 	}
 }
 
-func TestRemapMoveByY(t *testing.T) {
-	tests := []struct {
-		move  cube.Move
-		power int
-		want  cube.Move
-	}{
-		{cube.MoveU1, 0, cube.MoveU1},
-		{cube.MoveR1, 1, cube.MoveF1},
-		{cube.MoveF1, 1, cube.MoveL1},
-		{cube.MoveL1, 1, cube.MoveB1},
-		{cube.MoveB1, 1, cube.MoveR1},
-		{cube.MoveR2, 2, cube.MoveL2},
-		{cube.MoveF3, 2, cube.MoveB3},
-		{cube.MoveD1, 3, cube.MoveD1},
-	}
-	for _, tt := range tests {
-		got := cube.RemapMoveByY(tt.move, tt.power)
-		if got != tt.want {
-			t.Errorf("RemapMoveByY(%s, %d) = %s, want %s", tt.move, tt.power, got, tt.want)
-		}
-	}
-}

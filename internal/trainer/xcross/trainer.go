@@ -127,7 +127,7 @@ func (t *Trainer) Solve(scramble Scramble) ([]cube.Solution, error) {
 	if k != 0 {
 		for i := range sols {
 			for j := range sols[i].Moves {
-				sols[i].Moves[j] = cube.RemapMoveByY(sols[i].Moves[j], k)
+				sols[i].Moves[j] = cube.RemapMove(sols[i].Moves[j], yPow[k])
 			}
 		}
 	}

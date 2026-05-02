@@ -164,67 +164,66 @@ func TestRotationsConjugation(t *testing.T) {
 	}
 }
 
-func TestRemapMoveByY(t *testing.T) {
+func TestRemapMoveIdentity(t *testing.T) {
 	id := IdentityCube()
-	yPow := [4]CubieCube{id, RotY, RotY2, RotY.Multiply(RotY).Multiply(RotY)}
-	yPowInv := [4]CubieCube{id, RotYPrime, RotY2, RotYPrime.Multiply(RotYPrime).Multiply(RotYPrime)}
+	for m := Move(0); m < NumMoves; m++ {
+		if got := RemapMove(m, id); got != m {
+			t.Errorf("RemapMove(%s, identity) = %s, want %s", m, got, m)
+		}
+	}
+}
 
-	for power := 0; power < 4; power++ {
-		for m := Move(0); m < NumMoves; m++ {
-			remapped := RemapMoveByY(m, power)
-			got := AllMoves[remapped]
-			want := yPow[power].Multiply(AllMoves[m]).Multiply(yPowInv[power])
-			if got != want {
-				t.Errorf("RemapMoveByY(%s, %d) = %s, but conjugation gives different result", m, power, remapped)
+func TestRemapMoveAllOrientations(t *testing.T) {
+	faceUp := [6]CubieCube{
+		IdentityCube(),
+		RotX,
+		RotX2,
+		RotXPrime,
+		RotZ,
+		RotZPrime,
+	}
+	for _, base := range faceUp {
+		rot := base
+		for k := range 4 {
+			for m := Move(0); m < NumMoves; m++ {
+				rm := RemapMove(m, rot)
+				rotInv := rot.Inverse()
+				conj := rot.Multiply(AllMoves[m]).Multiply(rotInv)
+				if AllMoves[rm] != conj {
+					t.Errorf("RemapMove(%s, orientation k=%d) = %s, conjugation disagrees", m, k, rm)
+				}
+			}
+			rot = rot.Multiply(RotY)
+		}
+	}
+}
+
+func TestRemapMoveComposition(t *testing.T) {
+	rotations := []CubieCube{RotX, RotY, RotZ, RotXPrime, RotYPrime, RotZPrime, RotX2, RotY2, RotZ2}
+	for _, a := range rotations {
+		for _, b := range rotations {
+			ba := b.Multiply(a)
+			for m := Move(0); m < NumMoves; m++ {
+				step1 := RemapMove(m, a)
+				step2 := RemapMove(step1, b)
+				direct := RemapMove(m, ba)
+				if step2 != direct {
+					t.Errorf("RemapMove(RemapMove(%s, A), B) != RemapMove(%s, B*A)", m, m)
+				}
 			}
 		}
 	}
 }
 
-func TestRemapMoveByYNegativePower(t *testing.T) {
-	for m := Move(0); m < NumMoves; m++ {
-		if RemapMoveByY(m, -1) != RemapMoveByY(m, 3) {
-			t.Errorf("RemapMoveByY(%s, -1) != RemapMoveByY(%s, 3)", m, m)
-		}
-		if RemapMoveByY(m, -3) != RemapMoveByY(m, 1) {
-			t.Errorf("RemapMoveByY(%s, -3) != RemapMoveByY(%s, 1)", m, m)
-		}
-	}
-}
-
-func TestYFaceRemapIdentity(t *testing.T) {
-	for i := range 6 {
-		if yFaceRemap[0][i] != i {
-			t.Fatalf("yFaceRemap[0][%d] = %d, want %d", i, yFaceRemap[0][i], i)
-		}
-	}
-}
-
-func TestYFaceRemapCycles(t *testing.T) {
-	for face := range 6 {
-		f := face
-		for range 4 {
-			f = yFaceRemap[1][f]
-		}
-		if f != face {
-			t.Fatalf("yFaceRemap[1] applied 4 times to face %d gives %d", face, f)
-		}
-	}
-}
-
-func TestRemapMoveConsistency(t *testing.T) {
-	yPowers := [4]CubieCube{
-		IdentityCube(),
-		RotY,
-		RotY.Multiply(RotY),
-		RotY.Multiply(RotY).Multiply(RotY),
-	}
-	for power := range 4 {
+func TestRemapMoveInverse(t *testing.T) {
+	rotations := []CubieCube{RotX, RotY, RotZ, RotXPrime, RotYPrime, RotZPrime, RotX2, RotY2, RotZ2}
+	for _, rot := range rotations {
+		rotInv := rot.Inverse()
 		for m := Move(0); m < NumMoves; m++ {
-			got := RemapMove(m, yPowers[power])
-			want := RemapMoveByY(m, power)
-			if got != want {
-				t.Errorf("RemapMove(%s, y^%d) = %s, RemapMoveByY = %s", m, power, got, want)
+			rm := RemapMove(m, rot)
+			back := RemapMove(rm, rotInv)
+			if back != m {
+				t.Errorf("RemapMove(RemapMove(%s, rot), rot^-1) = %s, want %s", m, back, m)
 			}
 		}
 	}

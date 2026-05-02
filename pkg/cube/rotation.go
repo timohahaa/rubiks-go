@@ -37,6 +37,14 @@ var (
 	RotZ2     CubieCube
 )
 
+// Precomputed face remap table for all 24 cube orientations.
+// orientationCPs[i] is the corner permutation identifying orientation i.
+// faceRemapTable[i][face] gives the remapped face index for orientation i.
+var (
+	orientationCPs [24][NumCorners]Corner
+	faceRemapTable [24][6]int
+)
+
 func init() {
 	RotXPrime = RotX.Inverse()
 	RotX2 = RotX.Multiply(RotX)
@@ -44,47 +52,48 @@ func init() {
 	RotY2 = RotY.Multiply(RotY)
 	RotZPrime = RotZ.Inverse()
 	RotZ2 = RotZ.Multiply(RotZ)
-}
 
-// yFaceRemap maps face indices through y^k conjugation: y^k * M * y^{-k}.
-// Face order: U=0, R=1, F=2, D=3, L=4, B=5.
-var yFaceRemap = [4][6]int{
-	{0, 1, 2, 3, 4, 5}, // k=0: identity
-	{0, 2, 4, 3, 5, 1}, // k=1: R→F, F→L, L→B, B→R
-	{0, 4, 5, 3, 1, 2}, // k=2: R→L, F→B, L→R, B→F
-	{0, 5, 1, 3, 2, 4}, // k=3: R→B, F→R, L→F, B→L
-}
-
-// RemapMoveByY remaps a face move through y^power conjugation.
-// The result is the move in the original (un-rotated) frame that
-// corresponds to applying m in the y^power-rotated frame.
-// power must be in [0, 3]; values outside this range are taken mod 4.
-//
-// This is an optimized version of RemapMove for y-rotations, using a
-// precomputed table. Use RemapMove for arbitrary rotations.
-func RemapMoveByY(m Move, power int) Move {
-	power = ((power % 4) + 4) % 4
-	if power == 0 {
-		return m
+	// Generate all 24 orientations: 6 faces brought to U × 4 y-rotations.
+	faceUp := [6]CubieCube{
+		IdentityCube(),
+		RotX,
+		RotX2,
+		RotXPrime,
+		RotZ,
+		RotZPrime,
 	}
-	face := m.Face()
-	p := int(m) - face*3
-	newFace := yFaceRemap[power][face]
-	return Move(newFace*3 + p)
+	idx := 0
+	for _, base := range faceUp {
+		rot := base
+		for range 4 {
+			orientationCPs[idx] = rot.CP
+			for face := range 6 {
+				faceRemapTable[idx][face] = remapFaceSlow(face, rot)
+			}
+			idx++
+			rot = rot.Multiply(RotY)
+		}
+	}
 }
 
 // RemapMove remaps a face move through an arbitrary whole-cube rotation.
 // Given rotation R, it converts move m from the standard frame to the
-// rotated frame: R * M_face * R^{-1}. This matches the semantics of
-// RemapMoveByY.
+// rotated frame: R * M_face * R^{-1}.
+//
+// Uses a precomputed lookup table for all 24 cube orientations.
 func RemapMove(m Move, rotation CubieCube) Move {
 	face := m.Face()
 	p := int(m) - face*3
-	newFace := remapFace(face, rotation)
+	for i, cp := range orientationCPs {
+		if cp == rotation.CP {
+			return Move(faceRemapTable[i][face]*3 + p)
+		}
+	}
+	newFace := remapFaceSlow(face, rotation)
 	return Move(newFace*3 + p)
 }
 
-func remapFace(face int, rotation CubieCube) int {
+func remapFaceSlow(face int, rotation CubieCube) int {
 	rotInv := rotation.Inverse()
 	conj := rotation.Multiply(BaseMoves[face]).Multiply(rotInv)
 	for f2 := range 6 {
