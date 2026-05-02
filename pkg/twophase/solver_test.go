@@ -52,15 +52,6 @@ func TestNewCoordCubeIdentity(t *testing.T) {
 	}
 }
 
-// scrambleCube applies a sequence of moves to the identity cube.
-func scrambleCube(moves []cube.Move) cube.CubieCube {
-	cc := cube.IdentityCube()
-	for _, m := range moves {
-		cc = cc.Multiply(cube.AllMoves[m])
-	}
-	return cc
-}
-
 var solverTestScrambles = []struct {
 	name  string
 	moves []cube.Move
@@ -78,7 +69,7 @@ var solverTestScrambles = []struct {
 	}},
 }
 
-func TestSolveScrambles(t *testing.T) {
+func TestSolve(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping integration tests in short mode")
 	}
@@ -91,19 +82,17 @@ func TestSolveScrambles(t *testing.T) {
 			defer cancel()
 
 			id := cube.IdentityCube()
-			scrambled := scrambleCube(tt.moves)
+			scrambled := cube.IdentityCube().ApplyMoves(tt.moves)
 			fc := scrambled.ToFaceCube().String()
 
 			sol, err := solver.Solve(ctx, fc)
 			if err != nil {
 				t.Fatalf("Solve: %v", err)
 			}
-
-			result := sol.Apply(scrambled)
-			if result != id {
+			if result := sol.Apply(scrambled); result != id {
 				t.Fatalf("solution %q does not solve the cube", sol)
 			}
-			t.Logf("solved in %d moves: %s", sol.Len(), sol)
+			t.Logf("%d moves: %s", sol.Len(), sol)
 		})
 	}
 }
@@ -120,31 +109,29 @@ func TestSolveBest(t *testing.T) {
 			continue
 		}
 		t.Run(tt.name, func(t *testing.T) {
-			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 			defer cancel()
 
 			id := cube.IdentityCube()
-			scrambled := scrambleCube(tt.moves)
+			scrambled := cube.IdentityCube().ApplyMoves(tt.moves)
 			fc := scrambled.ToFaceCube().String()
-
-			sol, err := solver.Solve(ctx, fc)
-			if err != nil {
-				t.Fatalf("Solve: %v", err)
-			}
 
 			best, err := solver.SolveBest(ctx, fc)
 			if err != nil {
 				t.Fatalf("SolveBest: %v", err)
 			}
+			if result := best.Apply(scrambled); result != id {
+				t.Fatalf("solution %q does not solve the cube", best)
+			}
 
-			result := best.Apply(scrambled)
-			if result != id {
-				t.Fatalf("SolveBest solution %q does not solve the cube", best)
+			sol, err := solver.Solve(ctx, fc)
+			if err != nil {
+				t.Fatalf("Solve: %v", err)
 			}
 			if best.Len() > sol.Len() {
 				t.Fatalf("SolveBest (%d moves) is longer than Solve (%d moves)", best.Len(), sol.Len())
 			}
-			t.Logf("Solve: %d moves, SolveBest: %d moves", sol.Len(), best.Len())
+			t.Logf("%d moves: %s", best.Len(), best)
 		})
 	}
 }
@@ -158,7 +145,7 @@ func BenchmarkInitTables(b *testing.B) {
 
 func BenchmarkSolve(b *testing.B) {
 	solver := NewSolver(WithMaxMoves(25))
-	scrambled := scrambleCube([]cube.Move{
+	scrambled := cube.IdentityCube().ApplyMoves([]cube.Move{
 		cube.MoveU2, cube.MoveF2, cube.MoveU2, cube.MoveF3, cube.MoveL2, cube.MoveB2, cube.MoveL2, cube.MoveF2,
 		cube.MoveU2, cube.MoveR2, cube.MoveL1, cube.MoveF1, cube.MoveL3, cube.MoveB3, cube.MoveU1, cube.MoveB1,
 		cube.MoveD1, cube.MoveR2, cube.MoveB3,

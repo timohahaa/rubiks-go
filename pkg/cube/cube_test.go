@@ -6,7 +6,7 @@ import "testing"
 // Rotation tests
 // ---------------------------------------------------------------------------
 
-func TestRotationsVerify(t *testing.T) {
+func TestRotation_Validity(t *testing.T) {
 	// Double rotations are in the Rubik's group and pass full Verify.
 	doubles := []struct {
 		name string
@@ -164,100 +164,71 @@ func TestRotationsConjugation(t *testing.T) {
 	}
 }
 
-func TestRemapMoveIdentity(t *testing.T) {
-	id := IdentityCube()
-	for m := Move(0); m < NumMoves; m++ {
-		if got := RemapMove(m, id); got != m {
-			t.Errorf("RemapMove(%s, identity) = %s, want %s", m, got, m)
+func TestRemapMove(t *testing.T) {
+	t.Run("Identity", func(t *testing.T) {
+		id := IdentityCube()
+		for m := Move(0); m < NumMoves; m++ {
+			if got := RemapMove(m, id); got != m {
+				t.Errorf("RemapMove(%s, identity) = %s, want %s", m, got, m)
+			}
 		}
-	}
-}
+	})
 
-func TestRemapMoveAllOrientations(t *testing.T) {
-	faceUp := [6]CubieCube{
-		IdentityCube(),
-		RotX,
-		RotX2,
-		RotXPrime,
-		RotZ,
-		RotZPrime,
-	}
-	for _, base := range faceUp {
-		rot := base
-		for k := range 4 {
+	t.Run("MatchesConjugation", func(t *testing.T) {
+		faceUp := [6]CubieCube{
+			IdentityCube(),
+			RotX,
+			RotX2,
+			RotXPrime,
+			RotZ,
+			RotZPrime,
+		}
+		for _, base := range faceUp {
+			rot := base
+			for k := range 4 {
+				for m := Move(0); m < NumMoves; m++ {
+					rm := RemapMove(m, rot)
+					rotInv := rot.Inverse()
+					conj := rot.Multiply(AllMoves[m]).Multiply(rotInv)
+					if AllMoves[rm] != conj {
+						t.Errorf("RemapMove(%s, orientation k=%d) = %s, conjugation disagrees", m, k, rm)
+					}
+				}
+				rot = rot.Multiply(RotY)
+			}
+		}
+	})
+
+	t.Run("Composition", func(t *testing.T) {
+		rotations := []CubieCube{RotX, RotY, RotZ, RotXPrime, RotYPrime, RotZPrime, RotX2, RotY2, RotZ2}
+		for _, a := range rotations {
+			for _, b := range rotations {
+				ba := b.Multiply(a)
+				for m := Move(0); m < NumMoves; m++ {
+					step1 := RemapMove(m, a)
+					step2 := RemapMove(step1, b)
+					direct := RemapMove(m, ba)
+					if step2 != direct {
+						t.Errorf("RemapMove(RemapMove(%s, A), B) != RemapMove(%s, B*A)", m, m)
+					}
+				}
+			}
+		}
+	})
+
+	t.Run("Inverse", func(t *testing.T) {
+		rotations := []CubieCube{RotX, RotY, RotZ, RotXPrime, RotYPrime, RotZPrime, RotX2, RotY2, RotZ2}
+		for _, rot := range rotations {
+			rotInv := rot.Inverse()
 			for m := Move(0); m < NumMoves; m++ {
 				rm := RemapMove(m, rot)
-				rotInv := rot.Inverse()
-				conj := rot.Multiply(AllMoves[m]).Multiply(rotInv)
-				if AllMoves[rm] != conj {
-					t.Errorf("RemapMove(%s, orientation k=%d) = %s, conjugation disagrees", m, k, rm)
-				}
-			}
-			rot = rot.Multiply(RotY)
-		}
-	}
-}
-
-func TestRemapMoveComposition(t *testing.T) {
-	rotations := []CubieCube{RotX, RotY, RotZ, RotXPrime, RotYPrime, RotZPrime, RotX2, RotY2, RotZ2}
-	for _, a := range rotations {
-		for _, b := range rotations {
-			ba := b.Multiply(a)
-			for m := Move(0); m < NumMoves; m++ {
-				step1 := RemapMove(m, a)
-				step2 := RemapMove(step1, b)
-				direct := RemapMove(m, ba)
-				if step2 != direct {
-					t.Errorf("RemapMove(RemapMove(%s, A), B) != RemapMove(%s, B*A)", m, m)
+				back := RemapMove(rm, rotInv)
+				if back != m {
+					t.Errorf("RemapMove(RemapMove(%s, rot), rot^-1) = %s, want %s", m, back, m)
 				}
 			}
 		}
-	}
-}
-
-func TestRemapMoveInverse(t *testing.T) {
-	rotations := []CubieCube{RotX, RotY, RotZ, RotXPrime, RotYPrime, RotZPrime, RotX2, RotY2, RotZ2}
-	for _, rot := range rotations {
-		rotInv := rot.Inverse()
-		for m := Move(0); m < NumMoves; m++ {
-			rm := RemapMove(m, rot)
-			back := RemapMove(rm, rotInv)
-			if back != m {
-				t.Errorf("RemapMove(RemapMove(%s, rot), rot^-1) = %s, want %s", m, back, m)
-			}
-		}
-	}
-}
-
-func TestRemapMoveAllRotations(t *testing.T) {
-	rotations := []struct {
-		name string
-		rot  CubieCube
-	}{
-		{"x", RotX},
-		{"x'", RotXPrime},
-		{"x2", RotX2},
-		{"y", RotY},
-		{"y'", RotYPrime},
-		{"y2", RotY2},
-		{"z", RotZ},
-		{"z'", RotZPrime},
-		{"z2", RotZ2},
-	}
-	for _, tc := range rotations {
-		t.Run(tc.name, func(t *testing.T) {
-			for m := Move(0); m < NumMoves; m++ {
-				rm := RemapMove(m, tc.rot)
-				// Verify: rot * M * rot^{-1} = M_remapped
-				rotInv := tc.rot.Inverse()
-				conj := tc.rot.Multiply(AllMoves[m]).Multiply(rotInv)
-				direct := AllMoves[rm]
-				if conj != direct {
-					t.Errorf("RemapMove(%s, %s) = %s, but conjugation disagrees", m, tc.name, rm)
-				}
-			}
-		})
-	}
+	})
 }
 
 // ---------------------------------------------------------------------------
@@ -289,112 +260,112 @@ func TestIdentityCube(t *testing.T) {
 
 func TestMultiplyIdentity(t *testing.T) {
 	id := IdentityCube()
-	cubes := []CubieCube{
-		AllMoves[MoveR1],
-		AllMoves[MoveU1].Multiply(AllMoves[MoveF1]),
-		RotX,
-		RotY.Multiply(AllMoves[MoveR1]),
+	tests := []struct {
+		name string
+		c    CubieCube
+	}{
+		{"single_move_R", AllMoves[MoveR1]},
+		{"sequence_UF", AllMoves[MoveU1].Multiply(AllMoves[MoveF1])},
+		{"rotation_X", RotX},
+		{"rotation_Y_then_R", RotY.Multiply(AllMoves[MoveR1])},
 	}
-	for i, c := range cubes {
-		if c.Multiply(id) != c {
-			t.Fatalf("case %d: c * id != c", i)
-		}
-		if id.Multiply(c) != c {
-			t.Fatalf("case %d: id * c != c", i)
-		}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if tt.c.Multiply(id) != tt.c {
+				t.Fatal("c * id != c")
+			}
+			if id.Multiply(tt.c) != tt.c {
+				t.Fatal("id * c != c")
+			}
+		})
 	}
 }
 
 func TestMultiplyAssociativity(t *testing.T) {
-	a := AllMoves[MoveR1]
-	b := AllMoves[MoveU1]
-	c := AllMoves[MoveF1]
-
-	ab_c := a.Multiply(b).Multiply(c)
-	a_bc := a.Multiply(b.Multiply(c))
-	if ab_c != a_bc {
-		t.Fatal("(R*U)*F != R*(U*F)")
+	tests := []struct {
+		name    string
+		a, b, c CubieCube
+	}{
+		{"face_moves_RUF", AllMoves[MoveR1], AllMoves[MoveU1], AllMoves[MoveF1]},
+		{"mixed_RotX_D2_RotYPrime", RotX, AllMoves[MoveD2], RotYPrime},
 	}
-
-	a = RotX
-	b = AllMoves[MoveD2]
-	c = RotYPrime
-	ab_c = a.Multiply(b).Multiply(c)
-	a_bc = a.Multiply(b.Multiply(c))
-	if ab_c != a_bc {
-		t.Fatal("(RotX*D2)*RotY' != RotX*(D2*RotY')")
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ab_c := tt.a.Multiply(tt.b).Multiply(tt.c)
+			a_bc := tt.a.Multiply(tt.b.Multiply(tt.c))
+			if ab_c != a_bc {
+				t.Fatal("(a*b)*c != a*(b*c)")
+			}
+		})
 	}
 }
 
-func TestMultiplyIntoConsistency(t *testing.T) {
-	cubes := []CubieCube{
-		AllMoves[MoveR1],
-		AllMoves[MoveU1].Multiply(AllMoves[MoveF1]),
-		RotX,
+func TestMultiplyInto(t *testing.T) {
+	tests := []struct {
+		name string
+		c    CubieCube
+		m    CubieCube
+	}{
+		{"R_times_U", AllMoves[MoveR1], AllMoves[MoveU1]},
+		{"UF_times_L'", AllMoves[MoveU1].Multiply(AllMoves[MoveF1]), AllMoves[MoveL3]},
+		{"RotX_times_RotZ", RotX, RotZ},
 	}
-	moves := []CubieCube{
-		AllMoves[MoveU1],
-		AllMoves[MoveL3],
-		RotZ,
-	}
-	for i := range cubes {
-		expected := cubes[i].Multiply(moves[i])
-		var got CubieCube
-		cubes[i].MultiplyInto(&got, &moves[i])
-		if got != expected {
-			t.Fatalf("case %d: MultiplyInto result differs from Multiply", i)
-		}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			expected := tt.c.Multiply(tt.m)
+			var got CubieCube
+			tt.c.MultiplyInto(&got, &tt.m)
+			if got != expected {
+				t.Fatal("MultiplyInto result differs from Multiply")
+			}
+		})
 	}
 }
 
 func TestInverse(t *testing.T) {
 	id := IdentityCube()
-	cubes := []CubieCube{
-		AllMoves[MoveR1],
-		AllMoves[MoveR1].Multiply(AllMoves[MoveU1]).Multiply(AllMoves[MoveF1]),
-		RotX.Multiply(AllMoves[MoveU2]),
+	tests := []struct {
+		name string
+		c    CubieCube
+	}{
+		{"single_R", AllMoves[MoveR1]},
+		{"sequence_RUF", AllMoves[MoveR1].Multiply(AllMoves[MoveU1]).Multiply(AllMoves[MoveF1])},
+		{"rotation_X_then_U2", RotX.Multiply(AllMoves[MoveU2])},
 	}
-	for i, c := range cubes {
-		inv := c.Inverse()
-		if c.Multiply(inv) != id {
-			t.Fatalf("case %d: c * c^-1 != id", i)
-		}
-		if inv.Multiply(c) != id {
-			t.Fatalf("case %d: c^-1 * c != id", i)
-		}
-	}
-}
-
-func TestVerifyRejectsDuplicateCorner(t *testing.T) {
-	c := IdentityCube()
-	c.CP[0] = c.CP[1]
-	if err := c.Verify(); err == nil {
-		t.Fatal("expected error for duplicate corner")
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			inv := tt.c.Inverse()
+			if tt.c.Multiply(inv) != id {
+				t.Fatal("c * c^-1 != id")
+			}
+			if inv.Multiply(tt.c) != id {
+				t.Fatal("c^-1 * c != id")
+			}
+		})
 	}
 }
 
-func TestVerifyRejectsBadCornerOrientation(t *testing.T) {
-	c := IdentityCube()
-	c.CO[0] = 1 // sum not divisible by 3
-	if err := c.Verify(); err == nil {
-		t.Fatal("expected error for bad corner orientation sum")
+func TestVerifyRejectsInvalidStates(t *testing.T) {
+	tests := []struct {
+		name   string
+		modify func(*CubieCube)
+	}{
+		{"duplicate corner", func(c *CubieCube) { c.CP[0] = c.CP[1] }},
+		{"bad corner orientation", func(c *CubieCube) { c.CO[0] = 1 }},
+		{"bad edge orientation", func(c *CubieCube) { c.EO[0] = 1 }},
+		{"parity violation", func(c *CubieCube) {
+			c.CP[0], c.CP[1] = c.CP[1], c.CP[0]
+			c.CO[0], c.CO[1] = c.CO[1], c.CO[0]
+		}},
 	}
-}
-
-func TestVerifyRejectsBadEdgeOrientation(t *testing.T) {
-	c := IdentityCube()
-	c.EO[0] = 1 // sum not divisible by 2
-	if err := c.Verify(); err == nil {
-		t.Fatal("expected error for bad edge orientation sum")
-	}
-}
-
-func TestVerifyRejectsParityViolation(t *testing.T) {
-	c := IdentityCube()
-	c.CP[0], c.CP[1] = c.CP[1], c.CP[0] // single corner swap → parity mismatch
-	c.CO[0], c.CO[1] = c.CO[1], c.CO[0]
-	if err := c.Verify(); err == nil {
-		t.Fatal("expected error for parity violation")
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := IdentityCube()
+			tt.modify(&c)
+			if err := c.Verify(); err == nil {
+				t.Fatal("expected Verify to return error")
+			}
+		})
 	}
 }
 
@@ -496,40 +467,31 @@ func TestMoveIsPhase2(t *testing.T) {
 // FaceCube tests
 // ---------------------------------------------------------------------------
 
-func TestFaceCubeRoundtripIdentity(t *testing.T) {
-	id := IdentityCube()
-	fc := id.ToFaceCube()
-	cc, err := fc.ToCubieCube()
-	if err != nil {
-		t.Fatalf("ToCubieCube: %v", err)
+func TestFaceCubeRoundtrip(t *testing.T) {
+	scrambles := []struct {
+		name  string
+		moves []Move
+	}{
+		{"identity", nil},
+		{"R U F", []Move{MoveR1, MoveU1, MoveF1}},
+		{"R U R' U' F' D2 B L", []Move{MoveR1, MoveU1, MoveR3, MoveU3, MoveF3, MoveD2, MoveB1, MoveL1}},
+		{"all half turns", []Move{MoveU2, MoveF2, MoveL2, MoveB2, MoveR2, MoveD2}},
 	}
-	if cc != id {
-		t.Fatal("identity roundtrip failed")
-	}
-}
-
-func TestFaceCubeRoundtripScrambles(t *testing.T) {
-	scrambles := [][]Move{
-		{MoveR1, MoveU1, MoveF1},
-		{MoveR1, MoveU1, MoveR3, MoveU3, MoveF3, MoveD2, MoveB1, MoveL1},
-		{MoveU2, MoveF2, MoveL2, MoveB2, MoveR2, MoveD2},
-	}
-	for i, moves := range scrambles {
-		cc := IdentityCube()
-		for _, m := range moves {
-			cc = cc.Multiply(AllMoves[m])
-		}
-		fc := cc.ToFaceCube()
-		if err := fc.Validate(); err != nil {
-			t.Fatalf("scramble %d: Validate failed: %v", i, err)
-		}
-		recovered, err := fc.ToCubieCube()
-		if err != nil {
-			t.Fatalf("scramble %d: ToCubieCube: %v", i, err)
-		}
-		if recovered != cc {
-			t.Fatalf("scramble %d: roundtrip mismatch", i)
-		}
+	for _, tt := range scrambles {
+		t.Run(tt.name, func(t *testing.T) {
+			cc := IdentityCube().ApplyMoves(tt.moves)
+			fc := cc.ToFaceCube()
+			if err := fc.Validate(); err != nil {
+				t.Fatalf("Validate failed: %v", err)
+			}
+			recovered, err := fc.ToCubieCube()
+			if err != nil {
+				t.Fatalf("ToCubieCube: %v", err)
+			}
+			if recovered != cc {
+				t.Fatal("roundtrip mismatch")
+			}
+		})
 	}
 }
 
@@ -542,26 +504,25 @@ func TestFaceCubeSolvedString(t *testing.T) {
 	}
 }
 
-func TestFaceCubeValidateRejectsWrongLength(t *testing.T) {
-	short := "UUUUUUUUURRRRRRRRRFFFFFFFFFFF"
-	if _, err := ParseFaceCube(short); err == nil {
-		t.Fatal("expected error for short string")
+func TestParseFaceCube_Invalid(t *testing.T) {
+	tests := []struct {
+		name  string
+		input string
+	}{
+		{"too short", "UUUUUUUUURRRRRRRRRFFFFFFFFFFF"},
+		{"too long", "UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBBB"},
+		{"invalid character", "XUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB"},
 	}
-	long := "UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBBB" // 55 chars
-	if _, err := ParseFaceCube(long); err == nil {
-		t.Fatal("expected error for long string")
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := ParseFaceCube(tt.input); err == nil {
+				t.Fatal("expected ParseFaceCube to return error")
+			}
+		})
 	}
 }
 
-func TestFaceCubeValidateRejectsInvalidChar(t *testing.T) {
-	s := "XUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB"
-	_, err := ParseFaceCube(s)
-	if err == nil {
-		t.Fatal("expected error for invalid character")
-	}
-}
-
-func TestFaceCubeValidateBadCounts(t *testing.T) {
+func TestFaceCube_ValidateBadCounts(t *testing.T) {
 	// 54 chars, valid chars, but wrong distribution (10 U, 8 R)
 	s := "UUUUUUUUUURRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBBB"
 	if len(s) != 54 {
@@ -580,69 +541,73 @@ func TestFaceCubeValidateBadCounts(t *testing.T) {
 // Solution tests
 // ---------------------------------------------------------------------------
 
-func TestSolutionString(t *testing.T) {
-	sol := Solution{Moves: []Move{MoveR1, MoveU2, MoveF3}}
-	want := "R U2 F'"
-	if got := sol.String(); got != want {
-		t.Fatalf("String() = %q, want %q", got, want)
-	}
-}
-
-func TestSolutionStringEmpty(t *testing.T) {
-	sol := Solution{}
-	if got := sol.String(); got != "" {
-		t.Fatalf("empty solution String() = %q, want empty", got)
-	}
-}
-
-func TestSolutionLen(t *testing.T) {
-	sol := Solution{Moves: []Move{MoveR1, MoveU2, MoveF3}}
-	if sol.Len() != 3 {
-		t.Fatalf("Len() = %d, want 3", sol.Len())
-	}
-}
-
-func TestSolutionApply(t *testing.T) {
-	scramble := []Move{MoveR1, MoveU1, MoveF1}
-	cc := IdentityCube()
-	for _, m := range scramble {
-		cc = cc.Multiply(AllMoves[m])
-	}
-	inverse := []Move{MoveF3, MoveU3, MoveR3}
-	sol := Solution{Moves: inverse}
-	result := sol.Apply(cc)
-	if result != IdentityCube() {
-		t.Fatal("applying inverse scramble should solve the cube")
-	}
-}
-
-func TestSolutionInverse(t *testing.T) {
-	sol := Solution{Moves: []Move{MoveR1, MoveU2, MoveF3}}
-	inv := sol.Inverse()
-	wantMoves := []Move{MoveF1, MoveU2, MoveR3}
-	if inv.Len() != len(wantMoves) {
-		t.Fatalf("inverse len = %d, want %d", inv.Len(), len(wantMoves))
-	}
-	for i := range inv.Moves {
-		if inv.Moves[i] != wantMoves[i] {
-			t.Errorf("inverse[%d] = %s, want %s", i, inv.Moves[i], wantMoves[i])
+func TestSolution(t *testing.T) {
+	t.Run("String", func(t *testing.T) {
+		tests := []struct {
+			name  string
+			moves []Move
+			want  string
+		}{
+			{"three moves", []Move{MoveR1, MoveU2, MoveF3}, "R U2 F'"},
+			{"empty", nil, ""},
 		}
-	}
-}
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				sol := Solution{Moves: tt.moves}
+				if got := sol.String(); got != tt.want {
+					t.Fatalf("String() = %q, want %q", got, tt.want)
+				}
+			})
+		}
+	})
 
-func TestSolutionApplyAndInverse(t *testing.T) {
-	id := IdentityCube()
-	scramble := []Move{MoveR1, MoveU1, MoveR3, MoveU3, MoveF3, MoveD2, MoveB1, MoveL1}
-	cc := id
-	for _, m := range scramble {
-		cc = cc.Multiply(AllMoves[m])
-	}
-	sol := Solution{Moves: scramble}
-	inv := sol.Inverse()
-	result := inv.Apply(cc)
-	if result != id {
-		t.Fatal("sol.Inverse().Apply(scrambled) should give identity")
-	}
+	t.Run("Apply", func(t *testing.T) {
+		tests := []struct {
+			name     string
+			scramble []Move
+			solution []Move
+		}{
+			{
+				"explicit inverse",
+				[]Move{MoveR1, MoveU1, MoveF1},
+				[]Move{MoveF3, MoveU3, MoveR3},
+			},
+			{
+				"computed inverse of long scramble",
+				[]Move{MoveR1, MoveU1, MoveR3, MoveU3, MoveF3, MoveD2, MoveB1, MoveL1},
+				nil,
+			},
+		}
+		id := IdentityCube()
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				cc := id.ApplyMoves(tt.scramble)
+				var sol Solution
+				if tt.solution != nil {
+					sol = Solution{Moves: tt.solution}
+				} else {
+					sol = Solution{Moves: tt.scramble}.Inverse()
+				}
+				if result := sol.Apply(cc); result != id {
+					t.Fatal("applying solution to scrambled cube should give identity")
+				}
+			})
+		}
+	})
+
+	t.Run("Inverse", func(t *testing.T) {
+		sol := Solution{Moves: []Move{MoveR1, MoveU2, MoveF3}}
+		inv := sol.Inverse()
+		wantMoves := []Move{MoveF1, MoveU2, MoveR3}
+		if inv.Len() != len(wantMoves) {
+			t.Fatalf("inverse len = %d, want %d", inv.Len(), len(wantMoves))
+		}
+		for i := range inv.Moves {
+			if inv.Moves[i] != wantMoves[i] {
+				t.Errorf("inverse[%d] = %s, want %s", i, inv.Moves[i], wantMoves[i])
+			}
+		}
+	})
 }
 
 func FuzzParseFaceCube(f *testing.F) {

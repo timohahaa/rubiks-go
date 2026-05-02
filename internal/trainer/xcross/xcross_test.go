@@ -60,43 +60,6 @@ func verifySolution(t *testing.T, scramble Scramble, sol cube.Solution) {
 	verifyCubeState(t, cc, scramble.Slot)
 }
 
-func TestSolveVerifyCross(t *testing.T) {
-	slot := SlotFR
-	trainer, err := New(
-		WithSlot(slot),
-		WithRotation(RotZ2),
-		WithMinLength(4),
-		WithMaxLength(8),
-	)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	scramble, err := trainer.GenerateScramble()
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	solutions, err := trainer.Solve(scramble)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if len(solutions) == 0 {
-		t.Fatal("expected at least one solution")
-	}
-
-	sol := solutions[0]
-	t.Logf("Scramble: %v", scramble.Moves)
-	t.Logf("Solution: %s (%d moves)", sol, sol.Len())
-
-	if sol.Len() < 4 || sol.Len() > 8 {
-		t.Fatalf("solution length %d outside [4,8]", sol.Len())
-	}
-
-	verifySolution(t, scramble, sol)
-}
-
 func TestAllSlots(t *testing.T) {
 	for s := range NumSlots {
 		slot := Slot(s)
@@ -106,6 +69,7 @@ func TestAllSlots(t *testing.T) {
 				WithRotation(RotZ2),
 				WithMinLength(3),
 				WithMaxLength(10),
+				WithMaxSolutions(20),
 			)
 			if err != nil {
 				t.Fatal(err)
@@ -124,6 +88,10 @@ func TestAllSlots(t *testing.T) {
 			}
 			t.Logf("Slot %s: %d solutions, best=%d moves", slot, len(solutions), solutions[0].Len())
 
+			if len(solutions) < 2 {
+				t.Logf("only %d solution, ordering trivially satisfied", len(solutions))
+			}
+
 			for i, sol := range solutions {
 				verifySolution(t, scramble, sol)
 				if i > 0 && sol.Len() < solutions[i-1].Len() {
@@ -135,80 +103,17 @@ func TestAllSlots(t *testing.T) {
 	}
 }
 
-func TestMultiSolution(t *testing.T) {
-	trainer, err := New(
-		WithSlot(SlotBL),
-		WithRotation(RotZ2),
-		WithMinLength(3),
-		WithMaxLength(9),
-		WithMaxSolutions(20),
-	)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	scramble, err := trainer.GenerateScramble()
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	solutions, err := trainer.Solve(scramble)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	t.Logf("Found %d solutions for BL slot", len(solutions))
-	if len(solutions) < 2 {
-		t.Skipf("only %d solution found, need at least 2 to test multi-solve", len(solutions))
-	}
-
-	for i, sol := range solutions {
-		verifySolution(t, scramble, sol)
-		if i > 0 && sol.Len() < solutions[i-1].Len() {
-			t.Errorf("solutions not in non-decreasing order at index %d", i)
-		}
-	}
-}
-
-func TestSymmetryConsistency(t *testing.T) {
-	trainer, err := New(
-		WithSlot(SlotFR),
-		WithRotation(RotZ2),
-		WithMinLength(3),
-		WithMaxLength(10),
-		WithMaxSolutions(5),
-	)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	scramble, err := trainer.GenerateScramble()
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	solutions, err := trainer.Solve(scramble)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	t.Logf("FR slot: %d solutions", len(solutions))
-	for _, sol := range solutions {
-		verifySolution(t, scramble, sol)
-	}
-}
-
-// TestUserWorkflow verifies that the displayed scramble+solution is equivalent
-// to the internal conjugation approach.
+// TestSolve_UserPerspective verifies that the displayed scramble+solution is
+// equivalent to the internal conjugation approach.
 //
-// In body-fixed CubieCube terms the user workflow is:
+// In body-fixed CubieCube terms the user perspective is:
 //  1. Apply scramble moves in standard notation (body-fixed).
 //  2. Apply solution moves remapped through the rotation (the user is holding
 //     the cube in the rotated orientation, so observer-relative solution names
 //     map back to the original body-fixed moves via remapMove).
 //  3. Conjugate the result by the rotation and verify the canonical D-face
 //     cross + slot are solved.
-func TestUserWorkflow(t *testing.T) {
+func TestSolve_UserPerspective(t *testing.T) {
 	for s := range NumSlots {
 		slot := Slot(s)
 		for r := range numRotations {
