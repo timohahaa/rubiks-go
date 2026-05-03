@@ -38,7 +38,7 @@ var (
 		Underline(true)
 )
 
-const maxContentWidth = 60
+const maxContentWidth = 80
 
 type HelpEntry struct {
 	Key  string

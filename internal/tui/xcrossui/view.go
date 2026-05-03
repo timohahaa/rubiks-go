@@ -19,9 +19,8 @@ var (
 			Italic(true)
 
 	solutionHeaderStyle = lipgloss.NewStyle().
-				Bold(true).
-				Foreground(theme.Green).
-				MarginTop(1)
+			Bold(true).
+			Foreground(theme.Green)
 
 	solutionStyle = lipgloss.NewStyle().
 			Foreground(theme.LightGray)
@@ -54,22 +53,20 @@ func (m Model) View() string {
 
 		sb.WriteByte('\n')
 
-		sb.WriteString(cubenet.Render(m.scramble.RotatedFaceCube()))
+		netStr := cubenet.Render(m.scramble.RotatedFaceCube())
+
+		if m.showSols && len(m.solutions) > 0 {
+			solsStr := m.renderSolutions()
+			solsBlock := lipgloss.NewStyle().MarginLeft(3).Render(solsStr)
+			sb.WriteString(lipgloss.JoinHorizontal(lipgloss.Top, netStr, solsBlock))
+		} else {
+			sb.WriteString(netStr)
+		}
 		sb.WriteByte('\n')
 	}
 
 	sb.WriteString(m.renderSettings())
 	sb.WriteString("\n\n")
-
-	if m.showSols && len(m.solutions) > 0 {
-		sb.WriteString(solutionHeaderStyle.Render(fmt.Sprintf("Solutions (%d):", len(m.solutions))))
-		sb.WriteByte('\n')
-		for i, sol := range m.solutions {
-			line := fmt.Sprintf("  %2d. (%d moves) %s", i+1, sol.Len(), sol)
-			sb.WriteString(solutionStyle.Render(line))
-			sb.WriteByte('\n')
-		}
-	}
 
 	sb.WriteByte('\n')
 	sb.WriteString(theme.RenderHelp([]theme.HelpEntry{
@@ -90,6 +87,18 @@ func (m Model) viewLoading() string {
 	sb.WriteString(theme.Title.Render("XCross Trainer"))
 	sb.WriteString("\n\n")
 	sb.WriteString(fmt.Sprintf("%s Generating move tables (this may take a moment)...", m.spinner.View()))
+	return sb.String()
+}
+
+func (m Model) renderSolutions() string {
+	var sb strings.Builder
+	sb.WriteString(solutionHeaderStyle.Render(fmt.Sprintf("Solutions (%d):", len(m.solutions))))
+	sb.WriteByte('\n')
+	for i, sol := range m.solutions {
+		line := fmt.Sprintf("  %2d. (%d moves) %s", i+1, sol.Len(), sol)
+		sb.WriteString(solutionStyle.Render(line))
+		sb.WriteByte('\n')
+	}
 	return sb.String()
 }
 
