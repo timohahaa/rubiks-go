@@ -83,16 +83,26 @@ func (m Model) View() string {
 	}
 
 	sb.WriteByte('\n')
-	helpLines := []string{
-		"space/enter  new scramble",
-		"tab / ←/→   adjust settings",
-		"s            solutions",
-		"r            rotation",
-		"h            slot hint",
-		"esc  menu    q  quit",
+	type helpEntry struct {
+		key  string
+		desc string
 	}
-	for _, line := range helpLines {
-		sb.WriteString(theme.Help.Render(line))
+	entries := []helpEntry{
+		{"space/enter", "new scramble"},
+		{"tab / ←/→", "adjust settings"},
+		{"s", "solutions"},
+		{"r", "rotation"},
+		{"h", "slot hint"},
+		{"esc", "menu"},
+		{"q", "quit"},
+	}
+	const keyColWidth = 13
+	for _, e := range entries {
+		pad := keyColWidth - lipgloss.Width(e.key)
+		if pad < 2 {
+			pad = 2
+		}
+		sb.WriteString(theme.Help.Render(e.key + strings.Repeat(" ", pad) + e.desc))
 		sb.WriteByte('\n')
 	}
 
