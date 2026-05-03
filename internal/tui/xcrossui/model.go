@@ -5,6 +5,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/timohahaa/rubiks-go/internal/trainer/xcross"
+	"github.com/timohahaa/rubiks-go/internal/tui/theme"
 	"github.com/timohahaa/rubiks-go/pkg/cube"
 )
 
@@ -19,10 +20,15 @@ const (
 type focusedSetting int
 
 const (
-	focusSlot   focusedSetting = iota
+	focusSlot focusedSetting = iota
 	focusMinLen
 	focusMaxLen
 	focusCount
+)
+
+const (
+	minSolLength = 1
+	maxSolLength = 10
 )
 
 type Model struct {
@@ -39,8 +45,6 @@ type Model struct {
 	focused      focusedSetting
 	err          error
 	spinner      spinner.Model
-	width        int
-	height       int
 }
 
 type tablesReadyMsg struct {
@@ -57,7 +61,7 @@ type errMsg struct{ err error }
 func New() Model {
 	s := spinner.New()
 	s.Spinner = spinner.Dot
-	s.Style = lipgloss.NewStyle().Foreground(lipgloss.Color("#FF8C00"))
+	s.Style = lipgloss.NewStyle().Foreground(theme.Orange)
 
 	return Model{
 		state:        stateLoading,

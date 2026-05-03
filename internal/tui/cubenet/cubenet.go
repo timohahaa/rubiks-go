@@ -88,14 +88,3 @@ func Render(fc cube.FaceCube) string {
 
 	return sb.String()
 }
-
-// RenderFromCube converts a CubieCube to its face representation and renders the net.
-func RenderFromCube(cc cube.CubieCube) string {
-	return Render(cc.ToFaceCube())
-}
-
-// RenderScrambled applies a move sequence to the identity cube and renders the result.
-func RenderScrambled(moves []cube.Move) string {
-	cc := cube.IdentityCube().ApplyMoves(moves)
-	return RenderFromCube(cc)
-}

@@ -1,15 +1,19 @@
 package theme
 
-import "github.com/charmbracelet/lipgloss"
+import (
+	"strings"
+
+	"github.com/charmbracelet/lipgloss"
+)
 
 var (
-	Orange   = lipgloss.Color("#FF8C00")
-	Green    = lipgloss.Color("#00D000")
-	White    = lipgloss.Color("#FFFFFF")
-	Gray     = lipgloss.Color("#888888")
+	Orange    = lipgloss.Color("#FF8C00")
+	Green     = lipgloss.Color("#00D000")
+	White     = lipgloss.Color("#FFFFFF")
+	Gray      = lipgloss.Color("#888888")
 	LightGray = lipgloss.Color("#CCCCCC")
-	DarkGray = lipgloss.Color("#555555")
-	Red      = lipgloss.Color("#FF0000")
+	DarkGray  = lipgloss.Color("#555555")
+	Red       = lipgloss.Color("#FF0000")
 	FaintGray = lipgloss.Color("#AAAAAA")
 )
 
@@ -35,6 +39,27 @@ var (
 )
 
 const maxContentWidth = 60
+
+type HelpEntry struct {
+	Key  string
+	Desc string
+}
+
+const helpKeyColWidth = 13
+
+// RenderHelp formats a list of key-description pairs as a help block.
+func RenderHelp(entries []HelpEntry) string {
+	var sb strings.Builder
+	for _, e := range entries {
+		pad := helpKeyColWidth - lipgloss.Width(e.Key)
+		if pad < 2 {
+			pad = 2
+		}
+		sb.WriteString(Help.Render(e.Key + strings.Repeat(" ", pad) + e.Desc))
+		sb.WriteByte('\n')
+	}
+	return sb.String()
+}
 
 // Container renders left-aligned content inside a centered fixed-width box.
 // Falls back to raw content when dimensions are unknown (zero).

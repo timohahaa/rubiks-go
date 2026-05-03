@@ -116,7 +116,7 @@ func TestAllSlots(t *testing.T) {
 func TestSolve_UserPerspective(t *testing.T) {
 	for s := range NumSlots {
 		slot := Slot(s)
-		for r := range numRotations {
+		for r := range NumRotations {
 			rot := Rotation(r)
 			name := slot.String()
 			if rot != RotNone {
@@ -165,4 +165,3 @@ func TestSolve_UserPerspective(t *testing.T) {
 		}
 	}
 }
-

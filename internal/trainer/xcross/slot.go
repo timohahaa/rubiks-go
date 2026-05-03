@@ -21,6 +21,8 @@ const canonicalSlot = SlotBL
 
 const NumSlots = 4
 
+var Slots = [NumSlots]Slot{SlotFR, SlotFL, SlotBL, SlotBR}
+
 var slotNames = [NumSlots]string{"FR", "FL", "BL", "BR"}
 
 func (s Slot) String() string {

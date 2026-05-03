@@ -36,12 +36,11 @@ var (
 )
 
 type App struct {
-	screen       screen
-	cursor       int
-	xcross       xcrossui.Model
-	xcrossInited bool
-	width        int
-	height       int
+	screen screen
+	cursor int
+	xcross *xcrossui.Model
+	width  int
+	height int
 }
 
 func NewApp() App {
@@ -97,9 +96,9 @@ func (a App) selectMenuItem() (tea.Model, tea.Cmd) {
 	switch a.cursor {
 	case 0:
 		a.screen = screenXCross
-		if !a.xcrossInited {
-			a.xcross = xcrossui.New()
-			a.xcrossInited = true
+		if a.xcross == nil {
+			m := xcrossui.New()
+			a.xcross = &m
 			return a, a.xcross.Init()
 		}
 		return a, nil
@@ -113,8 +112,8 @@ func (a App) updateXCross(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return a, nil
 	}
 
-	var cmd tea.Cmd
-	a.xcross, cmd = a.xcross.Update(msg)
+	m, cmd := a.xcross.Update(msg)
+	a.xcross = &m
 	return a, cmd
 }
 

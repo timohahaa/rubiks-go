@@ -19,9 +19,9 @@ const (
 	RotZPrime                 // L-face cross (Orange). z' brings L→D.
 )
 
-const numRotations = 6
+const NumRotations = 6
 
-var rotationNames = [numRotations]string{"", "z2", "x", "x'", "z", "z'"}
+var rotationNames = [NumRotations]string{"", "z2", "x", "x'", "z", "z'"}
 
 func (r Rotation) String() string {
 	if r >= 0 && int(r) < len(rotationNames) {
@@ -34,7 +34,7 @@ func (r Rotation) String() string {
 // Used to conjugate the scrambled state into the D-cross frame:
 //
 //	solver_input = scrambled.Multiply(rotationCubes[rotation])
-var rotationCubes [numRotations]cube.CubieCube
+var rotationCubes [NumRotations]cube.CubieCube
 
 func init() {
 	rotationCubes[RotNone] = cube.IdentityCube()

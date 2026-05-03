@@ -13,11 +13,6 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 	case tea.KeyMsg:
 		return m.handleKey(msg)
 
-	case tea.WindowSizeMsg:
-		m.width = msg.Width
-		m.height = msg.Height
-		return m, nil
-
 	case tablesReadyMsg:
 		m.state = stateReady
 		m.trainer = msg.trainer
@@ -61,7 +56,7 @@ func (m Model) handleKey(msg tea.KeyMsg) (Model, tea.Cmd) {
 		m.showSols = !m.showSols
 
 	case "r":
-		m.rotation = (m.rotation + 1) % 6
+		m.rotation = (m.rotation + 1) % xcross.NumRotations
 		return m, m.rebuildTrainer()
 
 	case "h":
@@ -79,16 +74,15 @@ func (m Model) handleKey(msg tea.KeyMsg) (Model, tea.Cmd) {
 	return m, nil
 }
 
-// slotValues enumerates the slot cycle: nil (All), FR, FL, BL, BR.
-var slotValues = [5]*xcross.Slot{
-	nil,
-	ptrSlot(xcross.SlotFR),
-	ptrSlot(xcross.SlotFL),
-	ptrSlot(xcross.SlotBL),
-	ptrSlot(xcross.SlotBR),
-}
-
-func ptrSlot(s xcross.Slot) *xcross.Slot { return &s }
+var slotValues = func() []*xcross.Slot {
+	vals := make([]*xcross.Slot, 1, 1+xcross.NumSlots)
+	vals[0] = nil
+	for _, s := range xcross.Slots {
+		s := s
+		vals = append(vals, &s)
+	}
+	return vals
+}()
 
 func slotIndex(s *xcross.Slot) int {
 	if s == nil {
@@ -106,13 +100,13 @@ func (m Model) adjustFocused(dir int) (Model, tea.Cmd) {
 		return m, m.rebuildTrainer()
 	case focusMinLen:
 		v := m.minLen + dir
-		if v >= 1 && v <= m.maxLen {
+		if v >= minSolLength && v <= m.maxLen {
 			m.minLen = v
 			return m, m.rebuildTrainer()
 		}
 	case focusMaxLen:
 		v := m.maxLen + dir
-		if v >= m.minLen && v <= 10 {
+		if v >= m.minLen && v <= maxSolLength {
 			m.maxLen = v
 			return m, m.rebuildTrainer()
 		}

@@ -10,14 +10,14 @@ import (
 )
 
 var (
-	ErrMinLength    = errors.New("xcross: minLen must be >= 1")
-	ErrMaxLength    = fmt.Errorf("xcross: maxLen must be <= %d", absoluteMaxLen)
+	ErrMinLength     = errors.New("xcross: minLen must be >= 1")
+	ErrMaxLength     = fmt.Errorf("xcross: maxLen must be <= %d", absoluteMaxLen)
 	ErrMinExceedsMax = errors.New("xcross: minLen must be <= maxLen")
-	ErrMaxSolutions = errors.New("xcross: maxSolutions must be >= 1")
-	ErrInvalidSlot  = errors.New("xcross: invalid slot")
-	ErrInvalidRot   = errors.New("xcross: invalid rotation")
-	ErrNoScramble   = fmt.Errorf("xcross: no suitable scramble found after %d attempts", maxScrambleAttempts)
-	ErrNoSolution   = errors.New("xcross: no solution found within maxLen")
+	ErrMaxSolutions  = errors.New("xcross: maxSolutions must be >= 1")
+	ErrInvalidSlot   = errors.New("xcross: invalid slot")
+	ErrInvalidRot    = errors.New("xcross: invalid rotation")
+	ErrNoScramble    = fmt.Errorf("xcross: no suitable scramble found after %d attempts", maxScrambleAttempts)
+	ErrNoSolution    = errors.New("xcross: no solution found within maxLen")
 )
 
 // Trainer generates and solves xcross scrambles:
@@ -68,7 +68,7 @@ func (t *Trainer) validate() error {
 			return ErrInvalidSlot
 		}
 	}
-	if t.rotation < RotNone || int(t.rotation) >= numRotations {
+	if t.rotation < RotNone || int(t.rotation) >= NumRotations {
 		return ErrInvalidRot
 	}
 	if t.maxSolutions < 1 {

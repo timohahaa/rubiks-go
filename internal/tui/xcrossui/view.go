@@ -7,17 +7,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/timohahaa/rubiks-go/internal/tui/cubenet"
 	"github.com/timohahaa/rubiks-go/internal/tui/theme"
-	"github.com/timohahaa/rubiks-go/pkg/cube"
 )
-
-var rotationCubes = [6]cube.CubieCube{
-	cube.IdentityCube(), // RotNone
-	cube.RotZ2,          // RotZ2
-	cube.RotX,           // RotX
-	cube.RotXPrime,      // RotXPrime
-	cube.RotZ,           // RotZ
-	cube.RotZPrime,      // RotZPrime
-}
 
 var (
 	scrambleStyle = lipgloss.NewStyle().
@@ -64,8 +54,7 @@ func (m Model) View() string {
 
 		sb.WriteByte('\n')
 
-		cc := cube.IdentityCube().ApplyMoves(m.scramble.Moves).Multiply(rotationCubes[m.scramble.Rotation])
-		sb.WriteString(cubenet.RenderFromCube(cc))
+		sb.WriteString(cubenet.Render(m.scramble.RotatedFaceCube()))
 		sb.WriteByte('\n')
 	}
 
@@ -83,28 +72,15 @@ func (m Model) View() string {
 	}
 
 	sb.WriteByte('\n')
-	type helpEntry struct {
-		key  string
-		desc string
-	}
-	entries := []helpEntry{
-		{"space/enter", "new scramble"},
-		{"tab / ←/→", "adjust settings"},
-		{"s", "solutions"},
-		{"r", "rotation"},
-		{"h", "slot hint"},
-		{"esc", "menu"},
-		{"q", "quit"},
-	}
-	const keyColWidth = 13
-	for _, e := range entries {
-		pad := keyColWidth - lipgloss.Width(e.key)
-		if pad < 2 {
-			pad = 2
-		}
-		sb.WriteString(theme.Help.Render(e.key + strings.Repeat(" ", pad) + e.desc))
-		sb.WriteByte('\n')
-	}
+	sb.WriteString(theme.RenderHelp([]theme.HelpEntry{
+		{Key: "space/enter", Desc: "new scramble"},
+		{Key: "tab / ←/→", Desc: "adjust settings"},
+		{Key: "s", Desc: "solutions"},
+		{Key: "r", Desc: "rotation"},
+		{Key: "h", Desc: "slot hint"},
+		{Key: "esc", Desc: "menu"},
+		{Key: "q", Desc: "quit"},
+	}))
 
 	return sb.String()
 }
