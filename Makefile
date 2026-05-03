@@ -17,6 +17,7 @@ BINARY_NAME := rubiks
 BUILD_DIR := .build
 MAIN_PATH := cmd/rubiks/main.go
 PROFILE_DIR := profiles
+WASM_EXEC := $(shell go env GOROOT)/lib/wasm/wasm_exec.js
 
 # =============================================================================
 # Targets
@@ -55,3 +56,14 @@ bench-profile: ## Run benchmarks with CPU and memory profiling
 	@echo "Profiles saved to $(PROFILE_DIR)/"
 	@echo "  CPU: go tool pprof $(PROFILE_DIR)/cpu.prof"
 	@echo "  Mem: go tool pprof $(PROFILE_DIR)/mem.prof"
+
+.PHONY: wasm
+wasm: ## Build WASM binaries for the web frontend
+	@cp $(WASM_EXEC) web/wasm_exec.js
+	@GOOS=js GOARCH=wasm go build -o web/xcross/xcross.wasm ./cmd/wasm/xcross/
+	@echo "Built: web/xcross/xcross.wasm"
+
+.PHONY: serve
+serve: wasm ## Build WASM and start a local dev server on :8080
+	@echo "Serving web/ at http://localhost:8080"
+	@python3 -m http.server 8080 -d web

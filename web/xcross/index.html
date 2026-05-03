@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>XCross Trainer — Rubiks-Go</title>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <div class="container">
+    <a href="../" class="back-link">&larr; All solvers</a>
+
+    <header class="page-header">
+      <h1>XCross Trainer</h1>
+      <p>Cross + one F2L pair</p>
+    </header>
+
+    <!-- Loading overlay -->
+    <div id="loading-overlay" class="panel loading-overlay">
+      <div class="spinner"></div>
+      <div id="loading-text" class="loading-text">Loading WASM...</div>
+      <div class="loading-text" style="margin-top: 0.5rem; font-size: 0.82rem; max-width: 360px;">
+        First launch builds move tables in memory (~290 MB RAM, ~15 s). Subsequent scrambles are instant.
+      </div>
+    </div>
+
+    <!-- Main UI (hidden until ready) -->
+    <div id="main-ui" class="hidden">
+
+      <!-- Settings -->
+      <div class="panel">
+        <div class="panel-title">Settings</div>
+        <div class="settings-grid">
+          <div class="setting-group">
+            <label for="sel-slot">Slot</label>
+            <select id="sel-slot">
+              <option value="-1" selected>Random</option>
+              <option value="0">FR</option>
+              <option value="1">FL</option>
+              <option value="2">BL</option>
+              <option value="3">BR</option>
+            </select>
+          </div>
+          <div class="setting-group">
+            <label for="sel-rotation">Cross color</label>
+            <select id="sel-rotation">
+              <option value="1" selected>White (U)</option>
+              <option value="0">Yellow (D)</option>
+              <option value="2">Green (F)</option>
+              <option value="3">Blue (B)</option>
+              <option value="4">Red (R)</option>
+              <option value="5">Orange (L)</option>
+            </select>
+          </div>
+          <div class="setting-group">
+            <label for="inp-min-len">Min length</label>
+            <input type="number" id="inp-min-len" value="3" min="1" max="10">
+          </div>
+          <div class="setting-group">
+            <label for="inp-max-len">Max length</label>
+            <input type="number" id="inp-max-len" value="8" min="1" max="10">
+          </div>
+          <div class="setting-group">
+            <label for="inp-max-sol">Max solutions</label>
+            <input type="number" id="inp-max-sol" value="10" min="1" max="50">
+          </div>
+        </div>
+        <div class="mt-1">
+          <button id="btn-apply" class="btn">Apply settings</button>
+        </div>
+      </div>
+
+      <!-- Scramble -->
+      <div class="panel">
+        <div class="panel-title">Scramble</div>
+        <div id="scramble-text" class="scramble-text">Press "New Scramble" to start</div>
+        <div id="cube-container" class="cube-container"></div>
+        <div class="gap-row mt-1" style="justify-content: center;">
+          <button id="btn-scramble" class="btn btn--primary">New Scramble</button>
+          <button id="btn-solve" class="btn" disabled>Show Solutions</button>
+        </div>
+      </div>
+
+      <!-- Solutions -->
+      <div id="solution-panel" class="panel hidden">
+        <div class="panel-title">Solutions</div>
+        <ul id="solution-list" class="solution-list"></ul>
+      </div>
+
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
