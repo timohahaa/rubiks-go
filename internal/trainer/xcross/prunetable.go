@@ -1,18 +1,13 @@
 package xcross
 
-import (
-	"log"
-
-	"github.com/timohahaa/rubiks-go/pkg/cube"
-)
+import "github.com/timohahaa/rubiks-go/pkg/cube"
 
 const pruneEmpty = 0xFF
 
 // pruneTable holds BFS distances for the (xcrossEdges x f2lCorner) projection.
 // Size: NumXcrossEdges * NumCornerCoords = 73,006,720 entries.
 type pruneTable struct {
-	data     []uint8
-	maxDepth uint8
+	data []uint8
 }
 
 func buildPruneTable(mt *moveTables, solvedXE int, solvedCorner int) pruneTable {
@@ -78,7 +73,5 @@ func buildPruneTable(mt *moveTables, solvedXE int, solvedCorner int) pruneTable 
 		depth++
 	}
 
-	pt.maxDepth = depth
-	log.Printf("xcross: pruning table built, maxDepth=%d, filled=%d/%d", depth, count, size)
 	return pt
 }
