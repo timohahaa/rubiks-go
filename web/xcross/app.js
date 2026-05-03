@@ -2,7 +2,7 @@ import { createPlayer } from "../cube.js";
 
 const $ = (sel) => document.querySelector(sel);
 
-const worker = new Worker("worker.js");
+const worker = new Worker("worker.js?v=" + Date.now());
 
 let currentScramble = null;
 let player = null;
@@ -25,6 +25,8 @@ const els = {
   inpMinLen: $("#inp-min-len"),
   inpMaxLen: $("#inp-max-len"),
   btnApply: $("#btn-apply"),
+  slotHint: $("#slot-hint"),
+  chkSlotHint: $("#chk-slot-hint"),
 };
 
 function setState(s) {
@@ -59,9 +61,20 @@ function getSettings() {
   };
 }
 
+function updateSlotHint() {
+  if (!currentScramble) {
+    els.slotHint.textContent = "";
+    return;
+  }
+  els.slotHint.textContent = els.chkSlotHint.checked
+    ? `Target: ${currentScramble.slotName}`
+    : "";
+}
+
 async function showScramble(data) {
   currentScramble = data;
   els.scrambleText.textContent = data.display;
+  updateSlotHint();
   els.solutionList.innerHTML = "";
   els.solutionPanel.classList.add("hidden");
   els.btnSolve.disabled = false;
@@ -100,6 +113,11 @@ function showSolutions(solutions) {
   });
 }
 
+worker.onerror = (e) => {
+  console.error("Worker uncaught error:", e.message);
+  setState("ready");
+};
+
 worker.onmessage = (e) => {
   const msg = e.data;
 
@@ -111,7 +129,8 @@ worker.onmessage = (e) => {
   }
 
   if (msg.type === "ready") {
-    setState("ready");
+    setState("working");
+    worker.postMessage({ type: "scramble" });
     return;
   }
 
@@ -145,13 +164,22 @@ els.btnSolve.addEventListener("click", () => {
   worker.postMessage({ type: "solve", scramble: JSON.stringify(currentScramble) });
 });
 
-els.btnApply.addEventListener("click", () => {
+els.chkSlotHint.addEventListener("change", updateSlotHint);
+
+function applySettings() {
+  if (state === "loading" || state === "confirm") return;
   setState("initializing");
   els.loadingOverlay.classList.remove("hidden");
   els.mainUI.classList.add("hidden");
   els.loadingText.textContent = "Reinitializing...";
   worker.postMessage({ type: "init", options: getSettings() });
-});
+}
+
+els.btnApply.addEventListener("click", applySettings);
+
+[els.selSlot, els.selRotation, els.inpMinLen, els.inpMaxLen].forEach((el) =>
+  el.addEventListener("change", applySettings),
+);
 
 setState("confirm");
 

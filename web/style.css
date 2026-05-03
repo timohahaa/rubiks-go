@@ -230,6 +230,27 @@ label {
   line-height: 1.6;
 }
 
+/* ---------- Slot hint ---------- */
+
+.slot-hint {
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  font-style: italic;
+  margin-top: -0.25rem;
+  min-height: 1.3em;
+}
+
+.checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  cursor: pointer;
+  user-select: none;
+}
+
 /* ---------- Solutions ---------- */
 
 .solution-list {
