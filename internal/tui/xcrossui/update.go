@@ -60,12 +60,12 @@ func (m Model) handleKey(msg tea.KeyMsg) (Model, tea.Cmd) {
 	case "s":
 		m.showSols = !m.showSols
 
-	case "h":
-		m.showSlotHint = !m.showSlotHint
-
 	case "r":
 		m.rotation = (m.rotation + 1) % 6
 		return m, m.rebuildTrainer()
+
+	case "h":
+		m.showSlotHint = !m.showSlotHint
 
 	case "tab":
 		m.focused = (m.focused + 1) % focusCount

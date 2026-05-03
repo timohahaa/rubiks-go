@@ -6,6 +6,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/timohahaa/rubiks-go/internal/tui/theme"
 	"github.com/timohahaa/rubiks-go/internal/tui/xcrossui"
 )
 
@@ -21,32 +22,26 @@ var menuItems = []string{
 }
 
 var (
-	menuTitleStyle = lipgloss.NewStyle().
-			Bold(true).
-			Foreground(lipgloss.Color("#FF8C00")).
-			MarginBottom(1)
+	menuBoxStyle = lipgloss.NewStyle().
+			Border(lipgloss.RoundedBorder()).
+			BorderForeground(theme.Gray).
+			Padding(1, 3)
 
 	menuItemStyle = lipgloss.NewStyle().
-			Foreground(lipgloss.Color("#CCCCCC")).
-			PaddingLeft(2)
+			Foreground(theme.LightGray)
 
 	menuSelectedStyle = lipgloss.NewStyle().
-				Foreground(lipgloss.Color("#00D000")).
-				Bold(true).
-				PaddingLeft(2)
-
-	menuHelpStyle = lipgloss.NewStyle().
-			Foreground(lipgloss.Color("#555555")).
-			MarginTop(1)
+				Foreground(theme.Green).
+				Bold(true)
 )
 
 type App struct {
-	screen      screen
-	cursor      int
-	xcross      xcrossui.Model
+	screen       screen
+	cursor       int
+	xcross       xcrossui.Model
 	xcrossInited bool
-	width       int
-	height      int
+	width        int
+	height       int
 }
 
 func NewApp() App {
@@ -124,34 +119,34 @@ func (a App) updateXCross(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (a App) View() string {
+	var content string
 	switch a.screen {
 	case screenMenu:
-		return a.viewMenu()
+		content = a.viewMenu()
 	case screenXCross:
-		return a.xcross.View()
+		content = a.xcross.View()
 	}
-	return ""
+	return theme.Container(a.width, a.height, content)
 }
 
 func (a App) viewMenu() string {
 	var sb strings.Builder
 
-	sb.WriteString(menuTitleStyle.Render("Rubik's Cube Trainers"))
-	sb.WriteByte('\n')
+	sb.WriteString(theme.Title.Render("Rubik's Cube Trainers"))
 	sb.WriteByte('\n')
 
 	for i, item := range menuItems {
 		if i == a.cursor {
-			sb.WriteString(menuSelectedStyle.Render(fmt.Sprintf("> %s", item)))
+			sb.WriteString(menuSelectedStyle.Render(fmt.Sprintf("▸ %s", item)))
 		} else {
 			sb.WriteString(menuItemStyle.Render(fmt.Sprintf("  %s", item)))
 		}
 		sb.WriteByte('\n')
 	}
 
-	sb.WriteByte('\n')
-	sb.WriteString(menuHelpStyle.Render("j/k or arrows: navigate | enter: select | q: quit"))
-	sb.WriteByte('\n')
+	boxed := menuBoxStyle.Render(sb.String())
 
-	return sb.String()
+	help := theme.Help.Render("j/k or arrows: navigate | enter: select | q: quit")
+
+	return lipgloss.JoinVertical(lipgloss.Center, boxed, help)
 }
