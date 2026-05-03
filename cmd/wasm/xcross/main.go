@@ -45,6 +45,8 @@ func initTrainer(_ js.Value, args []js.Value) any {
 		options = append(options, xcross.WithMaxSolutions(maxSol.Int()))
 	}
 
+	xcross.EnsureAllTables()
+
 	t, err := xcross.New(options...)
 	if err != nil {
 		return errorResult(err.Error())
@@ -200,6 +202,5 @@ func main() {
 	js.Global().Set("generateScramble", js.FuncOf(generateScramble))
 	js.Global().Set("solve", js.FuncOf(solve))
 
-	// Block forever — standard Go WASM pattern.
 	select {}
 }

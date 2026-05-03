@@ -15,8 +15,18 @@
       <p>Cross + one F2L pair</p>
     </header>
 
+    <!-- Warning overlay -->
+    <div id="warning-overlay" class="panel loading-overlay">
+      <div class="warning-title">Warning</div>
+      <p class="loading-text" style="max-width: 400px;">
+        This trainer builds move tables in your browser on first load.
+        It will use ~290 MB of RAM and might take some time.
+      </p>
+      <button id="btn-continue" class="btn btn--primary mt-2">Continue</button>
+    </div>
+
     <!-- Loading overlay -->
-    <div id="loading-overlay" class="panel loading-overlay">
+    <div id="loading-overlay" class="panel loading-overlay hidden">
       <div class="spinner"></div>
       <div id="loading-text" class="loading-text">Loading WASM...</div>
       <div class="loading-text" style="margin-top: 0.5rem; font-size: 0.82rem; max-width: 360px;">
@@ -44,25 +54,21 @@
           <div class="setting-group">
             <label for="sel-rotation">Cross color</label>
             <select id="sel-rotation">
-              <option value="1" selected>White (U)</option>
-              <option value="0">Yellow (D)</option>
-              <option value="2">Green (F)</option>
-              <option value="3">Blue (B)</option>
-              <option value="4">Red (R)</option>
-              <option value="5">Orange (L)</option>
+              <option value="1" selected>White</option>
+              <option value="0">Yellow</option>
+              <option value="2">Green</option>
+              <option value="3">Blue</option>
+              <option value="4">Red</option>
+              <option value="5">Orange</option>
             </select>
           </div>
-          <div class="setting-group">
-            <label for="inp-min-len">Min length</label>
-            <input type="number" id="inp-min-len" value="3" min="1" max="10">
-          </div>
-          <div class="setting-group">
-            <label for="inp-max-len">Max length</label>
-            <input type="number" id="inp-max-len" value="8" min="1" max="10">
-          </div>
-          <div class="setting-group">
-            <label for="inp-max-sol">Max solutions</label>
-            <input type="number" id="inp-max-sol" value="10" min="1" max="50">
+          <div class="setting-group setting-group--range">
+            <label>Solution length</label>
+            <div class="range-inputs">
+              <input type="number" id="inp-min-len" value="3" min="1" max="10">
+              <span class="range-sep">&ndash;</span>
+              <input type="number" id="inp-max-len" value="8" min="1" max="10">
+            </div>
           </div>
         </div>
         <div class="mt-1">

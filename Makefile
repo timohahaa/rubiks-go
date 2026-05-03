@@ -35,7 +35,7 @@ build: ## Build the binary
 
 .PHONY: clean
 clean: ## Remove build artifacts and profiles
-	@rm -rf $(BUILD_DIR) $(PROFILE_DIR) coverage.out coverage.html
+	@rm -rf $(BUILD_DIR) $(PROFILE_DIR) coverage.out coverage.html web/xcross/xcross.wasm web/wasm_exec.js
 	@echo "Clean"
 
 .PHONY: test

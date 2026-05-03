@@ -298,6 +298,11 @@ label {
   font-size: 0.9rem;
 }
 
+.warning-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
 /* ---------- Cube container ---------- */
 
 .cube-container {
@@ -328,6 +333,21 @@ label {
 .setting-group select,
 .setting-group input[type="number"] {
   width: 100%;
+}
+
+.range-inputs {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.range-inputs input[type="number"] {
+  width: 4.5rem;
+}
+
+.range-sep {
+  color: var(--text-muted);
+  font-size: 0.9rem;
 }
 
 /* ---------- Utility ---------- */

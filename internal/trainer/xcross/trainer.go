@@ -171,6 +171,12 @@ var (
 	sharedOnce sync.Once
 )
 
+// EnsureAllTables eagerly builds the shared move and pruning tables.
+// Safe to call multiple times; tables are built only once.
+func EnsureAllTables() {
+	ensureAllTables()
+}
+
 func ensureAllTables() (*moveTables, *pruneTable) {
 	sharedOnce.Do(func() {
 		sharedMT = &moveTables{}

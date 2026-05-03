@@ -9,6 +9,8 @@ let player = null;
 let state = "loading"; // loading | initializing | ready | working
 
 const els = {
+  warningOverlay: $("#warning-overlay"),
+  btnContinue: $("#btn-continue"),
   loadingOverlay: $("#loading-overlay"),
   loadingText: $("#loading-text"),
   mainUI: $("#main-ui"),
@@ -22,7 +24,6 @@ const els = {
   selRotation: $("#sel-rotation"),
   inpMinLen: $("#inp-min-len"),
   inpMaxLen: $("#inp-max-len"),
-  inpMaxSol: $("#inp-max-sol"),
   btnApply: $("#btn-apply"),
 };
 
@@ -33,10 +34,16 @@ function setState(s) {
   els.btnSolve.disabled = s !== "ready" || !currentScramble;
   els.btnApply.disabled = working;
 
-  if (s === "loading" || s === "initializing") {
+  if (s === "confirm") {
+    els.warningOverlay.classList.remove("hidden");
+    els.loadingOverlay.classList.add("hidden");
+    els.mainUI.classList.add("hidden");
+  } else if (s === "loading" || s === "initializing") {
+    els.warningOverlay.classList.add("hidden");
     els.loadingOverlay.classList.remove("hidden");
     els.mainUI.classList.add("hidden");
   } else {
+    els.warningOverlay.classList.add("hidden");
     els.loadingOverlay.classList.add("hidden");
     els.mainUI.classList.remove("hidden");
   }
@@ -48,7 +55,7 @@ function getSettings() {
     rotation: parseInt(els.selRotation.value),
     minLength: parseInt(els.inpMinLen.value),
     maxLength: parseInt(els.inpMaxLen.value),
-    maxSolutions: parseInt(els.inpMaxSol.value),
+    maxSolutions: 10,
   };
 }
 
@@ -146,6 +153,10 @@ els.btnApply.addEventListener("click", () => {
   worker.postMessage({ type: "init", options: getSettings() });
 });
 
-setState("loading");
-els.loadingText.textContent = "Loading WASM...";
-worker.postMessage({ type: "load" });
+setState("confirm");
+
+els.btnContinue.addEventListener("click", () => {
+  setState("loading");
+  els.loadingText.textContent = "Loading WASM...";
+  worker.postMessage({ type: "load" });
+});
