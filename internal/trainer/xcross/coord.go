@@ -131,6 +131,63 @@ func init() {
 	}
 }
 
+// decomposeXcrossEdges decodes a composite xcross-edge coordinate into
+// 5 individual single-edge coordinates (2*position + orientation).
+// Stack-only, no heap allocations.
+func decomposeXcrossEdges(coord int) [5]uint8 {
+	orientBits := coord & 31
+	perm := coord >> 5
+
+	var digits [5]int
+	for i := 4; i >= 0; i-- {
+		base := cube.NumEdges - i
+		digits[i] = perm % base
+		perm /= base
+	}
+
+	var used [cube.NumEdges]bool
+	var result [5]uint8
+	for i := range 5 {
+		count := 0
+		for j := range cube.NumEdges {
+			if used[j] {
+				continue
+			}
+			if count == digits[i] {
+				orient := (orientBits >> (4 - i)) & 1
+				result[i] = uint8(j*2 + orient)
+				used[j] = true
+				break
+			}
+			count++
+		}
+	}
+	return result
+}
+
+// composeXcrossEdges encodes 5 single-edge coordinates (2*position + orientation)
+// back into a composite xcross-edge coordinate.
+// Stack-only, no heap allocations.
+func composeXcrossEdges(edges [5]uint8) int {
+	orientBits := 0
+	var used [cube.NumEdges]bool
+	perm := 0
+	for i := range 5 {
+		pos := int(edges[i]) >> 1
+		orientBits |= int(edges[i]&1) << (4 - i)
+
+		count := 0
+		for j := range pos {
+			if !used[j] {
+				count++
+			}
+		}
+		perm = perm*(cube.NumEdges-i) + count
+		used[pos] = true
+	}
+	return perm*32 + orientBits
+}
+
 // lehmerPartial computes the Lehmer code index for a partial permutation.
 // positions is a list of k chosen positions from n total.
 // NOTE: internally uses a [cube.NumEdges]bool array, so n must be <= cube.NumEdges (12).
@@ -151,12 +208,11 @@ func lehmerPartial(positions []int, n int) int {
 	return idx
 }
 
-// inverseLehmerPartial decodes a Lehmer code index back to positions.
-// NOTE: internally uses a [cube.NumEdges]bool array, so n must be <= cube.NumEdges (12).
-func inverseLehmerPartial(idx, k, n int) []int {
-	positions := make([]int, k)
-
-	digits := make([]int, k)
+// inverseLehmerPartial decodes a Lehmer code index back to k positions
+// chosen from n. k must be <= 5, n must be <= cube.NumEdges (12).
+func inverseLehmerPartial(idx, k, n int) [5]int {
+	var positions [5]int
+	var digits [5]int
 	for i := k - 1; i >= 0; i-- {
 		base := n - i
 		digits[i] = idx % base

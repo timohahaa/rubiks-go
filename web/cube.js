@@ -2,7 +2,7 @@ let twistyModule = null;
 
 async function ensureTwisty() {
   if (!twistyModule) {
-    twistyModule = await import("https://cdn.cubing.net/v0/js/cubing/twisty");
+    twistyModule = await import("https://cdn.jsdelivr.net/npm/cubing/dist/esm/twisty/index.js");
   }
   return twistyModule;
 }
